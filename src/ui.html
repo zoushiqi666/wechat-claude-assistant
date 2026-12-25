@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude 助手设置</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f5f7fb; --card:#fff; --in:#f3f5f9; --text:#101828; --dim:#667085; --line:#e6e9f0; --main:#2563eb; --on:#fff; --soft:#eaf1ff; --ok:#15803d; --okbg:#dcfce7; --bad:#c2261c; --warn:#fef4e2; --warntext:#8a4b08; --shadow:0 1px 3px rgb(16 24 40 / .05); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12151b; --card:#1b1f27; --in:#242934; --text:#e9ecf2; --dim:#9aa4b5; --line:#2d3340; --main:#6ea0ff; --on:#0c1424; --soft:#21304f; --ok:#5fd38a; --okbg:#173425; --bad:#f58c83; --warn:#35291a; --warntext:#f2c078; --shadow:none; } }
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.6 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0; }
+  h2 { font-size: 15px; margin: 0; }
+  p { margin: 2px 0 0; color: var(--dim); }
+  code { background: var(--in); border-radius: 5px; padding: 1px 5px; }
+  .shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 28px; max-width: 1320px; margin: 0 auto; padding: 20px 24px; }
+
+  aside { position: sticky; top: 20px; height: calc(100vh - 40px); min-height: 640px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 22px 16px 16px; display: flex; flex-direction: column; gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--main); color: var(--on); display: grid; place-items: center; flex: none; }
+  .brand b { font-size: 17px; }
+  .tag { background: var(--in); color: var(--dim); border-radius: 99px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
+  .brand small { display: block; color: var(--dim); }
+  nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; overflow-y: auto; scrollbar-width: thin; }
+  nav button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; padding: 9px 14px; border-radius: 99px; color: var(--dim); font-size: 15px; }
+  nav button:hover { background: var(--in); }
+  nav button[aria-selected=true] { background: var(--soft); color: var(--main); font-weight: 700; }
+  nav button span { flex: 1 0 auto; }
+  nav small { background: var(--in); border-radius: 99px; padding: 0 8px; font-size: 12px; font-weight: 400; color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  svg.i { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .host { margin-top: auto; background: var(--in); border-radius: 16px; padding: 12px 16px; font-size: 13px; }
+  .host div { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); }
+  .host div > :last-child { color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .host .state { color: var(--text); font-weight: 700; font-size: 14px; }
+  .dot::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 8px; }
+  .dot.off::before { background: var(--bad); }
+  .host select { padding: 0; border: 0; background: none; width: auto; max-width: 150px; }
+
+  main { min-width: 0; padding-bottom: 90px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 6px 0 22px; }
+  .crumb { color: var(--main); }
+  .top .btns { align-items: center; }
+  .pill { border-radius: 99px; padding: 6px 14px; background: var(--okbg); color: var(--ok); }
+  .pill.dirty { background: var(--warn); color: var(--warntext); }
+  .panel { display: grid; gap: 18px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 20px 22px; min-width: 0; display: grid; gap: 14px; align-content: start; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+
+  input[type=text], input[type=password], input[type=search], input[type=number], select, textarea { width: 100%; font: inherit; color: inherit; background: var(--in); border: 1px solid var(--line); border-radius: 12px; padding: 8px 13px; }
+  textarea { resize: vertical; }
+  input:disabled, select:disabled { opacity: .5; }
+  .field { display: grid; gap: 5px; }
+  .line { display: flex; gap: 10px; align-items: center; }
+  .line > label { flex: 1; min-width: 0; display: grid; gap: 5px; }
+  #apiForm { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  #apiBox { display: grid; gap: 14px; }
+  #apiFound { max-height: 236px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  #apiFound .row { cursor: pointer; }
+  .using { background: var(--okbg); color: var(--ok); border-radius: 12px; padding: 9px 14px; margin: 0; }
+  .check { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .check input { appearance: none; width: 40px; height: 22px; border-radius: 99px; background: var(--dim); opacity: .55; margin: 0; flex: none; position: relative; cursor: pointer; transition: background .15s; }
+  .check input::after { content: ""; position: absolute; inset: 3px auto auto 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .check input:checked { background: var(--main); opacity: 1; }
+  .check input:checked::after { transform: translateX(18px); }
+  .note { background: var(--warn); color: var(--warntext); border-radius: 12px; padding: 9px 14px; margin: 0; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .card { display: block; border: 1px solid var(--line); border-radius: 14px; padding: 13px 16px; cursor: pointer; }
+  .card:has(input:checked) { border-color: var(--main); background: var(--soft); }
+  .card:has(input:disabled) { cursor: default; opacity: .65; }
+  .card b { font-size: 15px; }
+  .card input, .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .card:has(:focus-visible), .seg label:has(:focus-visible) { outline: 2px solid var(--main); outline-offset: 2px; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--in); border-radius: 99px; padding: 4px; justify-self: start; }
+  .seg label { padding: 4px 15px; border-radius: 99px; cursor: pointer; color: var(--dim); }
+  .seg label:has(input:checked) { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgb(16 24 40 / .14); }
+
+  .strip { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+  .strip .seg { margin-left: auto; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  .tile { gap: 4px; position: relative; }
+  .tile > span { color: var(--dim); }
+  .tile strong { font-size: 30px; line-height: 1.35; }
+  .tile svg.i { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; padding: 9px; background: var(--in); border-radius: 12px; color: var(--main); }
+  .chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; position: relative; }
+  .ticks { display: flex; flex-direction: column; justify-content: space-between; height: 190px; margin: -9px 0; color: var(--dim); font-size: 12px; text-align: right; box-sizing: content-box; }
+  .plot { height: 172px; margin-top: 0; display: flex; background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
+  .col { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; border-radius: 6px 6px 0 0; }
+  .col i { display: block; width: min(24px, 70%); background: var(--main); border-radius: 4px 4px 0 0; }
+  .col:hover, .col:focus-visible { background: var(--in); }
+  .days { grid-column: 2; display: flex; color: var(--dim); font-size: 12px; padding-top: 5px; }
+  .days span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; display: flex; justify-content: center; }
+  #tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgb(16 24 40 / .14); padding: 8px 12px; white-space: pre; font-size: 13px; }
+  .rank { display: grid; gap: 12px; }
+  .rank > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .rank span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank em { font-style: normal; color: var(--dim); }
+  .rank i { grid-column: 1 / -1; height: 6px; border-radius: 0 4px 4px 0; background: var(--main); min-width: 3px; }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 400; white-space: nowrap; }
+  td.nw { white-space: nowrap; }
+  td button { padding: 2px 12px; white-space: nowrap; }
+  .steps { display: grid; gap: 8px; background: var(--in); border-radius: 14px; padding: 12px 16px; }
+  .steps > div { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 0 10px; }
+  .steps time { color: var(--dim); }
+  .steps pre { grid-column: 2; margin: 2px 0 0; color: var(--dim); font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow-y: auto; }
+  td.ok { color: var(--ok); } td.fail { color: var(--bad); min-width: 200px; } td.stop { color: var(--dim); }
+
+  .list { height: 340px; overflow-y: auto; margin: 0 -8px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; }
+  label.row { cursor: pointer; }
+  label.row:hover { background: var(--in); }
+  label.row:has(input:checked) { background: var(--soft); }
+  .row input[type=checkbox] { accent-color: var(--main); width: 16px; height: 16px; margin: 0; flex: none; }
+  .row select { width: auto; flex: none; max-width: 210px; }
+  .pic { width: 34px; height: 34px; border-radius: 10px; flex: none; background: var(--in); object-fit: cover; display: grid; place-items: center; color: var(--dim); }
+  .who { min-width: 0; flex: 1; }
+  .who div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who .sub { color: var(--dim); font-size: 12px; line-height: 1.4; }
+  .rows { margin: 0 -8px; }
+  .rows .row + .row { border-top: 1px solid var(--line); border-radius: 0; }
+  #chosen .admin { display: flex; align-items: center; gap: 6px; flex: none; cursor: pointer; }
+  #chosen .admin:has(input:disabled) { opacity: .5; cursor: default; }
+  #chosen button { padding: 3px 12px; }
+  .list details { border-bottom: 1px solid var(--line); }
+  .list summary { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; align-items: center; padding: 9px 8px; background: var(--card); cursor: pointer; font-weight: 700; list-style: none; }
+  .list summary::before { content: "▸"; color: var(--dim); width: 12px; flex: none; }
+  .list details[open] > summary::before { content: "▾"; }
+  summary .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  summary .count { flex: none; font-weight: 400; font-size: 12px; color: var(--dim); }
+  .more > summary { cursor: pointer; color: var(--dim); }
+  .empty { padding: 20px 8px; text-align: center; color: var(--dim); }
+  .skill { border: 1px solid var(--line); border-radius: 14px; padding: 12px 15px; min-width: 0; }
+  .skill p { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .chat { background: var(--in); border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+  .chat div { max-width: 85%; border-radius: 12px; padding: 8px 13px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); justify-self: start; }
+  .chat .me { justify-self: end; background: var(--soft); }
+
+  #bar { position: fixed; z-index: 2; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 92vw; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 28px rgb(16 24 40 / .18); padding: 10px 12px 10px 20px; display: flex; align-items: center; gap: 18px; }
+  #status { min-width: 0; overflow-wrap: anywhere; }
+  #status.bad { color: var(--bad); }
+  button { font: inherit; border-radius: 99px; padding: 7px 18px; border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer; flex: none; }
+  button:hover { background: var(--in); }
+  button.main { background: var(--main); border-color: var(--main); color: var(--on); }
+  button:disabled { opacity: .5; cursor: default; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  #bar .btns { flex: none; }
+  dialog { width: min(560px, 92vw); border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--text); padding: 20px; }
+  dialog::backdrop { background: rgb(0 0 0 / .4); }
+  dialog .btns { justify-content: flex-end; margin-top: 14px; }
+  #dirs { height: 300px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; }
+  #dirs button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 7px 14px; }
+  #dirs button:hover { background: var(--soft); }
+  #here { overflow-wrap: anywhere; }
+  :focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 14px; }
+    aside { position: static; height: auto; min-height: 0; padding: 14px; gap: 12px; }
+    nav { display: flex; flex-wrap: wrap; }
+    nav button { width: auto; padding: 6px 12px; font-size: 14px; gap: 7px; }
+    nav small { display: none; }
+    .strip .seg { margin-left: 0; }
+    .row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></div><div><b>Claude 助手</b><span class="tag" id="version"></span><small>微信里的 AI</small></div></div>
+    <nav role="tablist" aria-label="设置分类" id="nav"></nav>
+    <div class="host">
+      <div class="state"><span class="dot off" id="online">正在连接</span></div>
+      <div><span>大号</span><span id="account">读取中</span></div>
+      <div><span>正在处理 / 排队</span><b id="busy">0 / 0</b></div>
+    </div>
+  </aside>
+  <main>
+    <div class="top">
+      <div><div class="crumb" id="crumb"></div><h1 id="title"></h1><p id="about"></p></div>
+      <div class="btns"><span class="pill" id="pill" hidden></span><button id="reload">刷新</button></div>
+    </div>
+    <section id="wait" hidden><p>正在读取微信……</p></section>
+
+    <div class="panel" data-panel="dash" role="tabpanel">
+      <section><div class="strip"><b>用了多少</b><span id="todayText"></span><div class="seg" id="period" role="radiogroup" aria-label="看哪段时间"></div></div></section>
+      <div class="tiles" id="tiles"></div>
+      <section>
+        <div><h2>每天回答了几次</h2><p id="chartNote"></p></div>
+        <div class="chart" id="chart"><div class="ticks" id="ticks"></div><div class="plot" id="plot"></div><div class="days" id="days"></div><div id="tip" hidden></div></div>
+        <details class="more"><summary>看表格</summary><div class="wrap"><table id="dayTable"></table></div></details>
+      </section>
+      <section><div><h2>哪个聊天用得多</h2><p>按回答次数排。</p></div><div class="rank" id="rank"></div></section>
+    </div>
+
+    <div class="panel" data-panel="people" role="tabpanel">
+      <section>
+        <div><h2>已选的小号</h2><p>选中的号能指挥这台电脑，请只选你自己的号。私聊大号的每个号各聊各的。</p></div>
+        <div id="chosen" class="rows"></div>
+        <p class="note">管理员能读整台电脑、用大号的微信收发消息和收退转账、改这里的设置，它要做的事由它自己同意。文件传输助手一直是管理员。小号要私聊大号才有这些权限，在群里没有。</p>
+      </section>
+      <div class="cols">
+        <section>
+          <div><h2>选小号</h2><p>点开群，勾里面的人；或者从好友里选。</p></div>
+          <input type="search" id="findAlt" placeholder="搜索群成员和好友" aria-label="搜索群成员和好友">
+          <div class="list" id="friends"></div>
+        </section>
+        <section>
+          <div><h2>选可用的群</h2><p>勾上的群会出现在“选小号”里。没选成小号的人发什么都不理。</p></div>
+          <input type="search" id="findGroup" placeholder="搜索群" aria-label="搜索群">
+          <div class="list" id="groups"></div>
+        </section>
+      </div>
+      <section>
+        <div><h2>每天最多回答几次</h2><p>免得额度被一个聊天用光。用完了会提示，第二天恢复。管理员不受限。留空就是不限。</p></div>
+        <div class="line"><label>每个小号<input type="number" id="limitAlt" min="0" max="10000" placeholder="不限"></label><label>每个群<input type="number" id="limitGroup" min="0" max="10000" placeholder="不限"></label></div>
+      </section>
+    </div>
+
+    <div class="panel" data-panel="call" role="tabpanel">
+      <section>
+        <div><h2>大号在别的聊天里发指令</h2><p>用大号发“暗号 + 你要说的”，它就在那个聊天里回答。你在那里也是管理员，能查文件、改设置、操作微信。别人发同样的话不会触发。</p></div>
+        <label class="check">私聊全开：所有好友的私聊里都能用<input type="checkbox" id="anyPrivate"></label>
+        <label class="check">所有群里都能用<input type="checkbox" id="anyGroups"></label>
+        <div class="field"><label for="anyPrefix">暗号</label><input type="text" id="anyPrefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
+        <p class="note" id="anyNote">回答直接发在那个聊天里，对方看得到，别在那里问私事。要你同意的事、命令的结果和报错会发到文件传输助手。暗号选一个你平时不会用来开头的词。</p>
+      </section>
+      <section>
+        <div><h2><label for="prefix">小号在群里怎么叫它</label></h2><p>小号发的消息以这个前缀开头，或者 @大号，它才会回。同一个群里的小号共用这个群的对话。小号私聊大号不用前缀。</p></div>
+        <input type="text" id="prefix" placeholder="前缀，例如 # 或 小助手" spellcheck="false">
+        <label class="check">@大号 也算<input type="checkbox" id="at"></label>
+        <div class="field"><label for="follow">叫一次之后，接着说不用再叫</label><select id="follow"><option value="0">关，每次都要叫</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select>
+          <p>图片和表情也认。@别人、引用别人的话不算，明显是说给群友的它也不插嘴。发“结束”马上停。</p></div>
+      </section>
+      <section>
+        <div><h2><label for="shortcuts">快捷指令</label></h2><p>一行一个，写成“名字 = 要求”。在任何能用的聊天里发这个名字，就等于发了后面整段话。</p></div>
+        <textarea id="shortcuts" rows="4" spellcheck="false" placeholder="日报 = 总结今天的工作，分三点，每点一句话"></textarea>
+      </section>
+    </div>
+
+    <div class="panel" data-panel="reply" role="tabpanel">
+      <section>
+        <div><h2>回复的前缀和后缀</h2><p>加在每次回答的最前面和最后面，可以留空，也可以换行。审批、报错这类通知不加。</p></div>
+        <div class="line"><label>前缀<textarea id="wrapPrefix" rows="2" spellcheck="false"></textarea></label><label>后缀<textarea id="wrapSuffix" rows="2" spellcheck="false"></textarea></label></div>
+        <div class="field"><div class="btns"><button type="button" data-token="{模型}">后缀加上当前模型</button><button type="button" data-token="{强度}">后缀加上当前强度</button></div><p>两个都加，看起来像“Claude Opus 5.6 · high”。写的是这条回答实际用的，换了模型也跟着变。前缀里也能写。</p></div>
+        <div class="field"><span>在群里看起来是这样</span><div class="chat" aria-live="off"><div class="me" id="sampleAsk"></div><div id="sampleAnswer"></div><div id="sampleQuote" hidden></div></div></div>
+      </section>
+      <section>
+        <div><h2>看清回的是哪条</h2><p>引用在私聊和群里都管用。你连着发几条，会合成一条回，每句写明回的是哪句。</p></div>
+        <label class="check">每条回复都引用你发的那条<input type="checkbox" id="replyQuote"></label>
+        <label class="check">群里 @ 提问的人<input type="checkbox" id="replyAt"></label>
+        <p>引用发出去的，手机上能看到，电脑微信的窗口里有时不显示。微信不让引用时，会自动改发普通消息。</p>
+      </section>
+    </div>
+
+    <div class="panel" data-panel="ai" role="tabpanel">
+      <section>
+        <div><h2>用哪个 AI</h2><p>三个里只能选一个，选中的那个来回答。不同 AI 的对话是分开的，换回来还能接着聊。</p></div>
+        <p class="using" id="using"></p>
+        <div class="cards">
+          <label class="card"><input type="radio" name="engine" value="claude"><b>Claude</b><p>用这台电脑上登录的 Claude 会员。</p><p id="noClaude" hidden>没找到 Claude Code，要先安装并登录，再重启这个应用。</p></label>
+          <label class="card"><input type="radio" name="engine" value="workbuddy"><b>WorkBuddy</b><p>用你的 WorkBuddy 积分，聊的内容会发给腾讯和模型厂商。</p></label>
+          <label class="card"><input type="radio" name="engine" value="api"><b>自定义模型（API）</b><p>接 DeepSeek、Kimi、Muse、中转站这些，按用量付费给服务商，聊天和文件内容会发给它。</p></label>
+        </div>
+        <p class="note" id="noWorkbuddy" hidden>还没装 WorkBuddy 的命令行。打开电脑终端，运行 <code>npm install -g @tencent-ai/codebuddy-code</code>，再运行 <code>codebuddy</code> 登录，然后重启这个应用。</p>
+        <div id="apiBox" hidden>
+          <div><h2>用哪一家</h2><p>能做的事和权限都跟 Claude 一样。这台电脑上要装好 Claude Code，由它来干活。</p></div>
+          <div class="rows" id="apis"></div>
+          <form id="apiForm" autocomplete="off" hidden>
+            <div class="field" id="apiPresetBox"><b>哪一家</b><div class="seg" id="apiPreset" role="radiogroup" aria-label="哪一家"></div></div>
+            <div class="field"><b>接口格式</b><div class="seg" id="apiFormat" role="radiogroup" aria-label="接口格式"></div><p id="apiFormatNote"></p></div>
+            <div class="field"><label for="apiUrl">接口地址</label><input type="text" id="apiUrl" spellcheck="false" placeholder="https://"></div>
+            <div class="field"><label for="apiKey">密钥</label><input type="password" id="apiKey" autocomplete="new-password" spellcheck="false"><p>加密后存在这台电脑上，不会再显示出来，也不进日志。</p></div>
+            <div class="field"><label for="apiFind">模型</label><div class="line"><input type="text" id="apiFind" spellcheck="false" placeholder="填好地址和密钥会自动读出来，也能直接打模型名"><button type="button" id="apiRead">读取列表</button></div>
+              <p id="apiFoundNote" role="status"></p><div id="apiFound" hidden></div></div>
+            <div class="field"><label for="apiName">名字（可以不填）</label><input type="text" id="apiName" maxlength="20" placeholder="不填就用网址里的名字"></div>
+            <div class="btns"><button class="main" id="apiSave">试一下并保存</button><button type="button" id="apiCancel">取消</button></div>
+          </form>
+          <div class="btns"><button type="button" id="addApi">再加一家</button></div>
+        </div>
+        <div class="field" id="modelBox"><h2><label for="model">模型</label></h2><select id="model"></select>
+          <input type="text" id="modelName" placeholder="完整的模型名，例如 claude-opus-5-6" aria-label="完整的模型名" spellcheck="false" hidden>
+          <p id="modelNote"></p></div>
+        <div class="field" id="effortBox"><h2>思考强度</h2><div class="seg" id="effort" role="radiogroup" aria-label="思考强度"></div><p>越高想得越细，也越慢、越费额度。</p><p id="effortNote" hidden>各家认得的不一样，换的时候会先试一下，它不认就不换。</p></div>
+      </section>
+      <section>
+        <div><h2>某个聊天想用别的</h2><p>不用管就都跟上面一样。例如只让某个群用又快又省的 Haiku，就在这里选。</p></div>
+        <div class="rows" id="chatAi"></div>
+      </section>
+    </div>
+
+    <div class="panel" data-panel="chats" role="tabpanel">
+      <section>
+        <div><h2><label for="chat">哪个聊天</label></h2><p>每个聊天各设各的，互不影响。开新对话、换 AI 都还在。</p></div>
+        <select id="chat"></select>
+        <div class="field"><h2><label for="persona">人设</label></h2><textarea id="persona" rows="3" maxlength="500" placeholder="例如：毒舌但是关心我的闺蜜，爱用反问，每次不超过三句"></textarea><p>只改说话的口气，不改权限。留空就是原来的样子。</p></div>
+        <div class="field"><h2><label for="notes">记忆</label></h2><textarea id="notes" rows="8" placeholder="我对花生过敏&#10;我家的猫叫豆包"></textarea><p>一行一条，它在这个聊天里会一直记得。在微信里直接说“记住我对花生过敏”，也会加到这里。</p></div>
+      </section>
+    </div>
+
+    <div class="panel" data-panel="watch" role="tabpanel">
+      <section>
+        <div><h2><label for="alerts">关键词提醒</label></h2><p>一行一个词，例如你的名字、“开会”。选中的群里有人说到，就转到文件传输助手。不经过 AI，不花额度。你的大号和小号自己说的不提醒。</p></div>
+        <textarea id="alerts" rows="4" spellcheck="false" placeholder="开会&#10;快递"></textarea>
+      </section>
+      <section>
+        <label class="check">保存选中的群的聊天记录<input type="checkbox" id="archiveOn"></label>
+        <p>打开以后，在群里就能问“总结今天的群聊”“今天谁说得最多”“小王昨天说了什么”。只有打开之后的消息才有。</p>
+        <div class="field"><label for="archiveDays">留几天</label><select id="archiveDays"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option><option value="0">一直留</option></select></div>
+        <p class="note" id="archiveNote">群里所有人说的话都会存在这台电脑上，问到时相关内容会发给 AI 服务商。改短天数会马上删掉更早的。想全部清空，删掉这个文件夹：<span id="archiveDir"></span></p>
+      </section>
+    </div>
+
+    <div class="panel" data-panel="skills" role="tabpanel">
+      <section>
+        <label class="check">管理员能用这台电脑上的 Claude 技能<input type="checkbox" id="skillsOn"></label>
+        <p>直接说要做的事，它会自己挑技能，也可以点名。只有 Claude 能用，WorkBuddy 不行。这类任务做得久，也费额度。</p>
+      </section>
+      <section><div><h2 id="skillCount">已装的技能</h2><p>放在用户文件夹的 .claude\skills 里。</p></div><div class="cards" id="skillList"></div></section>
+    </div>
+
+    <div class="panel" data-panel="runs" role="tabpanel">
+      <section>
+        <div><h2>在 Claude 桌面版里打开对话</h2><p>和微信里是同一条，两边都能接着聊。用 WorkBuddy 聊的不在这里。</p></div>
+        <p id="noTalks">还没有对话，先在微信里发一条消息。</p>
+        <div class="btns" id="talks"></div>
+      </section>
+      <section>
+        <div class="strip"><div><h2>每次运行</h2><p>留 30 天，只存在这台电脑上。点“看步骤”能看到每一步做了什么，聊天内容只记开头 50 个字。</p></div><div class="seg" id="runFilter" role="radiogroup" aria-label="看哪些"></div></div>
+        <div class="wrap"><table id="runTable"></table></div>
+        <button id="moreRuns" style="justify-self:center" hidden>再看 50 条</button>
+      </section>
+    </div>
+
+    <div class="panel" data-panel="power" role="tabpanel">
+      <section>
+        <label class="check">管理员的操作直接执行，不用回复“同意”<input type="checkbox" id="direct"></label>
+        <p>收退转账、删好友、踢人、退群这类还是会问。没当管理员的小号不受影响，也还是要同意。</p>
+        <p class="note" id="directNote">写文件、删文件、运行命令都会马上执行，大号在别的聊天里发的指令也一样。万一 AI 读到的网页、文件或别人的消息里藏着恶意指令，也不会有人再拦一道。</p>
+      </section>
+      <section>
+        <div><h2><label for="workDir">会话文件夹</label></h2><p>AI 在这个文件夹里工作，里面的文件它不用问你就能读。换文件夹后，小号和群的对话会重新开始，管理员的不受影响。</p></div>
+        <div class="line"><input type="text" id="workDir" spellcheck="false"><button data-pick="workDir">选择</button></div>
+      </section>
+      <section>
+        <label class="check">小号和群可以用本地记忆<input type="checkbox" id="memOn"></label>
+        <p>开着时，AI 能查这个文件夹里以前记下的事；要往里写，还是会先问你。管理员不受这个开关限制。</p>
+        <div class="line"><input type="text" id="memDir" aria-label="记忆文件夹" spellcheck="false"><button data-pick="memDir">选择</button></div>
+      </section>
+    </div>
+  </main>
+</div>
+<dialog id="picker">
+  <h2>选择文件夹</h2>
+  <p id="here"></p>
+  <div class="list" id="dirs"></div>
+  <div class="btns"><button id="cancel">取消</button><button class="main" id="choose">就用这个文件夹</button></div>
+</dialog>
+<dialog id="sure">
+  <h2 id="sureTitle"></h2>
+  <p id="sureText"></p>
+  <div class="btns"><button id="no">取消</button><button class="main" id="yes"></button></div>
+</dialog>
+<div id="bar" hidden><span id="status" role="status"></span><div class="btns"><button id="undo">改回原来的</button><button class="main" id="save">换成这个大号</button></div></div>
+<script>
+const $ = id => document.getElementById(id);
+const all = q => [...document.querySelectorAll(q)];
+const MAX = 200; // 一次最多显示多少行，多了请用搜索
+const EFFORTS = { '': '默认', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' };
+const CLAUDE_NOTES = { opus: '最聪明', sonnet: '均衡', haiku: '最快', fable: '要另外买额度' };
+let data, saved, alts = new Map(), groups = new Map(), admins = new Set(), chatAi = new Map(), acc; // chatAi：单独选了模型的聊天
+let ai = { engine: 'claude', model: '', effort: '' }, models; // models：两个 AI 装没装、有哪些模型，读到之前是空的
+const members = new Map(); // 群 id → 群成员，没读到是 null
+
+// 昵称是别人起的，一律用 textContent 放进页面，不拼 HTML
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+async function call(url, body) {
+  const res = await fetch(url, body && { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error);
+  return json;
+}
+
+// ---------- 分类 ----------
+const PAGES = { // 名字、一句说明、图标
+  dash: ['仪表盘', '看它忙不忙、用了多少次、花了多少 token。', 'M4 13h4l2.5-7 4 12 2.5-5h3'],
+  people: ['小号和群', '谁能用它，在哪些群里能用。', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c.4-3.6 3-5.5 6.500-5.500s6.100 1.900 6.500 5.500M16 4.500a3.300 3.300 0 0 1 0 6.200M18 14.800c2 .7 3.200 2.500 3.500 5.200'],
+  call: ['触发和指令', '发什么样的话它才会理你。', 'M9 4 7 20M17 4l-2 16M4 9h17M3 15h17'],
+  reply: ['回复样子', '它的回答在微信里长什么样。', 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5'],
+  ai: ['AI 模型', '现在由哪个 AI、哪个模型来回答。', 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'],
+  chats: ['人设和记忆', '每个聊天里它的口气，和一直记着的事。', 'M12 21c5 0 8-3.500 8-8.500S16.500 4 12 4s-8 3.500-8 8.500S7 21 12 21M9 11h.01M15 11h.01M8.500 15c1 1.200 2.200 1.700 3.500 1.700s2.500-.5 3.500-1.700'],
+  watch: ['提醒和群记录', '留意群里的关键词，存下群聊方便总结。', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'],
+  skills: ['技能', '在微信里用电脑上装好的 Claude 技能。', 'M12 3l2.200 6.300L21 11.500l-6.800 2.200L12 20l-2.200-6.300L3 11.500l6.800-2.200z'],
+  runs: ['运行记录', '每次是谁叫的、每一步做了什么、有没有出错。', 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4'],
+  power: ['权限和文件夹', '它能直接做什么，在哪个文件夹里工作。', 'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6zM9 12l2 2 4-4'],
+};
+const FREE = ['dash', 'runs']; // 没连上微信也能看的
+let page;
+function icon(d) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p);
+  return s;
+}
+function openTab(id) {
+  const same = page === id;
+  page = id;
+  for (const b of all('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === id);
+  const ready = data || FREE.includes(id);
+  for (const p of all('[data-panel]')) p.hidden = p.dataset.panel !== id || !ready;
+  $('wait').hidden = ready;
+  $('crumb').textContent = $('title').textContent = PAGES[id][0]; $('about').textContent = PAGES[id][1];
+  if (FREE.includes(id)) loadStats();
+  if (id === 'skills') loadSkills();
+  if (!same) scrollTo(0, 0);
+}
+$('nav').append(...Object.entries(PAGES).map(([id, [name, , d]]) => {
+  const b = el('button');
+  b.setAttribute('role', 'tab'); b.dataset.tab = id; b.onclick = () => openTab(id);
+  b.append(icon(d), el('span', '', name), el('small'));
+  return b;
+}));
+function segment(box, name, options, value, onpick) { // 一排单选
+  $(box).replaceChildren(...options.map(([v, text]) => {
+    const l = el('label'), i = el('input'); i.type = 'radio'; i.name = name; i.value = v; i.checked = v === value; i.onchange = () => onpick(v);
+    l.append(i, text);
+    return l;
+  }));
+}
+
+// ---------- 仪表盘和运行记录 ----------
+let stats, period = 7, onlyFailed = false, shownRuns = 50, openRun = '', runSteps = []; // openRun 展开看步骤的那次
+const wan = n => n < 10000 ? String(n) : `${(n / 10000).toFixed(1)} 万`;
+const dayOf = t => new Date(t).toLocaleDateString('sv');
+const total = list => list.reduce((a, u) => ({ n: a.n + u.n, in: a.in + u.in, out: a.out + u.out }), { n: 0, in: 0, out: 0 });
+async function loadStats() {
+  try { stats = await call('/api/stats'); } catch (e) { $('online').className = 'dot off'; $('online').textContent = '应用没在运行'; return; }
+  if (Object.values(failed).some(f => f.offline)) { failed = {}; later(); } // 刚才连不上没存成的，再存一次
+  $('version').textContent = `v${stats.version}`;
+  $('online').className = `dot${stats.online ? '' : ' off'}`; $('online').textContent = stats.online ? '已连接微信' : '没连上微信';
+  $('busy').textContent = `${stats.running} / ${stats.queued}`;
+  if (page === 'dash') drawDash();
+  if (page === 'runs') drawRuns();
+}
+function table(id, heads, rows) {
+  const row = (tag, cells) => { const r = el('tr'); r.append(...cells.map(c => { const [text, cls] = [c].flat(); return el(tag, cls, String(text)); })); return r; };
+  $(id).replaceChildren(row('th', heads), ...rows.map(r => row('td', r)));
+}
+function drawDash() {
+  const days = stats.days.slice(-period), chats = days.flatMap(d => d.chats), sum = total(chats), today = total(stats.days.at(-1).chats);
+  const runs = stats.runs.filter(r => dayOf(r.t) >= days[0].day), failed = runs.filter(r => r.end === 'fail').length, stopped = runs.filter(r => r.end === 'stop').length;
+  const full = stats.runs.length === 2000 && dayOf(stats.runs[0].t) > days[0].day;
+  $('todayText').textContent = `今天回答了 ${today.n} 次`;
+  const tile = (name, value, sub, d) => { const s = el('section', 'tile'); s.append(el('span', '', name), el('strong', '', value), el('span', '', sub), icon(d)); return s; };
+  const names = [...new Set(chats.map(c => c.name))];
+  $('tiles').replaceChildren(
+    tile('回答次数', String(sum.n), sum.n ? `平均每次 ${wan(Math.round((sum.in + sum.out) / sum.n))} token` : '还没有回答过', PAGES.reply[2]),
+    tile('用掉的 token', wan(sum.in + sum.out), `读 ${wan(sum.in)}，写 ${wan(sum.out)}`, 'M13 3 5 13.500h6L10 21l8-10.500h-6z'),
+    tile('在用的聊天', String(names.length), `一共选了 ${data ? alts.size + groups.size : '—'} 个小号和群`, PAGES.people[2]),
+    tile('没成功', String(failed), `${stopped ? `另外停止了 ${stopped} 次` : '没有中途停止的'}${full ? '，只算最近 2000 次' : ''}`, 'M12 4 2.500 20h19zM12 10v4M12 17h.01'),
+  );
+  // 图至少画 7 天，只看今天时一根柱子没有意义
+  const shown = stats.days.slice(-Math.max(period, 7)).map(d => ({ day: d.day, ...total(d.chats) }));
+  const most = Math.max(...shown.map(d => d.n)), step = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500, 1000, 2000, 5000].find(s => s * 2 >= most) || most, top = step * 2;
+  $('chartNote').textContent = `近 ${shown.length} 天，按这台电脑的时间算。token 含重复读的上下文，不是会员额度的余量。`;
+  $('ticks').replaceChildren(...[top, step, 0].map(n => el('span', '', String(n))));
+  const short = day => day.slice(5).replace('-', '/');
+  $('plot').replaceChildren(...shown.map(d => {
+    const c = el('div', 'col'), text = `${short(d.day)}\n回答 ${d.n} 次\n读 ${wan(d.in)}，写 ${wan(d.out)}`;
+    c.tabIndex = 0; c.setAttribute('role', 'img'); c.setAttribute('aria-label', text);
+    if (d.n) { const i = el('i'); i.style.height = `${d.n / top * 100}%`; c.append(i); }
+    c.onmouseenter = c.onfocus = () => {
+      const tip = $('tip'), box = $('chart').getBoundingClientRect(), at = c.getBoundingClientRect();
+      tip.textContent = text; tip.hidden = false;
+      tip.style.left = `${Math.max(0, Math.min(at.left - box.left + at.width / 2 - tip.offsetWidth / 2, box.width - tip.offsetWidth))}px`; tip.style.top = '4px';
+    };
+    c.onmouseleave = c.onblur = () => $('tip').hidden = true;
+    return c;
+  }));
+  $('days').replaceChildren(...shown.map((d, i) => el('span', '', shown.length <= 7 || (shown.length - 1 - i) % 5 === 0 ? short(d.day) : '')));
+  table('dayTable', ['日期', '回答', '读', '写'], [...shown].reverse().map(d => [d.day, d.n, wan(d.in), wan(d.out)]));
+  const ranked = names.map(name => ({ name, ...total(chats.filter(c => c.name === name)) })).sort((a, b) => b.n - a.n).slice(0, 10);
+  $('rank').replaceChildren(...ranked.map(c => { const r = el('div'), i = el('i'); i.style.width = `${c.n / ranked[0].n * 100}%`; r.append(el('span', '', c.name), el('em', '', `${c.n} 次，${wan(c.in + c.out)} token`), i); return r; }));
+  if (!ranked.length) $('rank').append(el('div', 'empty', '这段时间还没用过。'));
+}
+function drawRuns() {
+  const list = stats.runs.filter(r => !onlyFailed || r.end === 'fail').reverse();
+  const long = ms => ms < 60000 ? `${Math.max(1, Math.floor(ms / 1000))} 秒` : `${Math.floor(ms / 60000)} 分 ${Math.floor(ms % 60000 / 1000)} 秒`;
+  table('runTable', ['时间', '在哪', '用的 AI', '用时', 'token', '结果', ''], list.slice(0, shownRuns).map(r => [
+    [new Date(r.t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'nw'], r.chat, r.ai, [long(r.ms), 'nw'], [r.in + r.out ? wan(r.in + r.out) : '—', 'nw'],
+    [{ ok: '完成', stop: '停止了', fail: `没成功：${r.error}` }[r.end], r.end], '']));
+  const rows = [...$('runTable').rows].slice(1);
+  const wide = (cls, ...inside) => { const r = el('tr'), c = el('td', cls); c.colSpan = 7; c.append(...inside); r.append(c); return r; };
+  list.slice(0, shownRuns).forEach((r, i) => {
+    if (!r.id) return; // 2.0.1 及以前的没记步骤
+    const open = openRun === r.id, b = el('button', '', open ? '收起' : '看步骤');
+    b.setAttribute('aria-expanded', open);
+    b.onclick = async () => {
+      openRun = open ? '' : r.id;
+      if (openRun) { try { runSteps = await call(`/api/log?id=${r.id}`); } catch (e) { runSteps = [{ t: r.t, say: `没读到：${e.message}` }]; } }
+      drawRuns();
+    };
+    rows[i].lastChild.append(b);
+    if (!open) return;
+    const box = el('div', 'steps');
+    box.append(...runSteps.map(s => { const d = el('div'); d.append(el('time', '', new Date(s.t).toLocaleTimeString('zh-CN', { hour12: false })), el('span', '', s.say)); if (s.raw) d.append(el('pre', '', s.raw)); return d; }));
+    if (!runSteps.length) box.append('没有记录，可能已经过期删掉了。');
+    rows[i].after(wide('', box));
+  });
+  if (!list.length) $('runTable').append(wide('empty', onlyFailed ? '没有出错的。' : '还没有记录。'));
+  $('moreRuns').hidden = list.length <= shownRuns;
+}
+segment('period', 'period', [[1, '今天'], [7, '7 天'], [30, '30 天']], period, v => { period = v; if (stats) drawDash(); });
+segment('runFilter', 'runFilter', [[false, '全部'], [true, '没成功的']], onlyFailed, v => { onlyFailed = v; if (stats) drawRuns(); });
+$('moreRuns').onclick = () => { shownRuns += 50; drawRuns(); };
+setInterval(() => { if (!document.hidden) loadStats(); }, 10000);
+
+// ---------- 技能 ----------
+async function loadSkills() {
+  let list;
+  try { list = await call('/api/skills'); } catch (e) { return show(e.message, true); }
+  $('skillCount').textContent = `已装的技能（${list.length}）`;
+  $('skillList').replaceChildren(...list.map(s => { const c = el('div', 'skill'), p = el('p', '', s.about); p.title = s.about; c.append(el('b', '', s.name), p); return c; }));
+  if (!list.length) $('skillList').append(el('div', 'empty', '还没装技能。'));
+}
+
+// ---------- AI 模型 ----------
+// claude-opus-5-6 写成 Opus 5.6，别家的原样，和 bot.js 里的 niceModel 一样
+const niceModel = name => name.replace(/\[.*\]$/, '').replace(/^(?:.*\/)?claude-([a-z])([a-z]*)-(\d+)(?:[-.](\d{1,2}))?(?:-\d{8})?$/, (_, a, rest, big, small) => `${a.toUpperCase()}${rest} ${big}${small ? `.${small}` : ''}`);
+function modelText(engine, model) {
+  const full = engine === 'claude' && models?.claude.names?.[model];
+  return model ? niceModel(full || model) : `默认模型${full ? `（${niceModel(full)}）` : ''}`;
+}
+const engineName = e => ({ claude: 'Claude', workbuddy: 'WorkBuddy' })[e] || models?.[e]?.name || e;
+let apiOpen = false; // 点了“自定义模型”，还没加好或没选定是哪一家
+const isApi = e => !['claude', 'workbuddy'].includes(e);
+function drawAi() {
+  const list = models?.[ai.engine]?.models || [], api = isApi(ai.engine), box = api || apiOpen;
+  $('using').textContent = `现在用的：${engineName(ai.engine)} · ${modelText(ai.engine, ai.model)}${apiOpen && !api ? '。下面加好一家以后才会换过去' : ''}`;
+  const custom = ai.engine === 'claude' && models && ai.model && !list.includes(ai.model);
+  const options = [...(api ? [] : [['', modelText(ai.engine, '')]]), ...list.map(m => [m, modelText(ai.engine, m) + (ai.engine === 'claude' && CLAUDE_NOTES[m] ? `（${CLAUDE_NOTES[m]}）` : '')])];
+  if (ai.engine === 'claude') options.push(['*', '填完整的模型名……']);
+  if (ai.model && !custom && !list.includes(ai.model)) options.push([ai.model, ai.model]);
+  $('model').replaceChildren(...options.map(([value, text]) => { const o = el('option', '', text); o.value = value; return o; }));
+  $('model').value = custom ? '*' : ai.model;
+  $('modelName').hidden = !custom;
+  if (custom) $('modelName').value = ai.model;
+  for (const r of all('[name=engine]')) { r.checked = r.value === (box ? 'api' : ai.engine); r.onchange = pickEngine; }
+  $('apiBox').hidden = !box; $('modelBox').hidden = box && !api;
+  for (const r of all('[name=effort]')) r.checked = r.value === ai.effort;
+  $('effortBox').hidden = box && !api; $('effortNote').hidden = !api;
+  $('modelNote').textContent = `换的时候会先试一下，不能用就不换。${ai.engine === 'workbuddy' ? '清单是 WorkBuddy 给的，有的要付费会员。' : ''}`;
+  $('noClaude').hidden = !models || models.claude.installed;
+  $('noWorkbuddy').hidden = !models || models.workbuddy.installed;
+  document.querySelector('[name=engine][value=workbuddy]').disabled = !models?.workbuddy.installed && ai.engine !== 'workbuddy';
+}
+segment('effort', 'effort', Object.entries(EFFORTS), '', value => { ai.effort = value; changed(); });
+function pickEngine() {
+  apiOpen = this.value === 'api';
+  if (!apiOpen) return useAi(this.value);
+  const first = data.apis.find(a => a.id === data.ai.engine) || data.apis[0];
+  if (first) useAi(first.id); else { drawAi(); openApi(); }
+}
+function useAi(engine, model) {
+  const old = data.ai; // 换回原来那个，就把原来的模型也带回来
+  ai = { ...ai, engine, model: model ?? (engine === old.engine ? old.model : isApi(engine) ? models[engine].models[0] : '') };
+  if (isApi(engine)) ai.effort = '';
+  drawAi(); drawApis(); changed();
+}
+$('model').onchange = () => {
+  const own = $('model').value === '*';
+  $('modelName').hidden = !own;
+  if (own) { $('modelName').value = ''; $('modelName').focus(); return; } // 填完再存
+  ai.model = $('model').value;
+  changed();
+};
+$('modelName').oninput = () => { ai.model = $('modelName').value.trim(); typed('ai'); };
+
+// 自定义模型：密钥只在保存时发给本机的应用，读不回来
+const FORMATS = { auto: '自动选择', openai: 'OpenAI', responses: 'OpenAI Responses', anthropic: 'Claude（Anthropic）', gemini: 'Gemini' };
+const FORMAT_NOTES = { auto: '不知道是哪种就选它。保存时用第一个勾的模型挨个试，哪种能用就用哪种。', openai: '最常见，地址多半以 /v1 结尾，大多数中转站都是这种。', responses: 'OpenAI 的新接口，地址后面是 /responses。', anthropic: 'Claude Code 直接用的格式，不用转换，联网搜索看对方支不支持。', gemini: 'Google 自己的接口。' };
+const PRESETS = { // 每一家支持的格式和地址，自动选择时先用第一个的地址
+  DeepSeek: { anthropic: 'https://api.deepseek.com/anthropic', openai: 'https://api.deepseek.com' },
+  Kimi: { anthropic: 'https://api.moonshot.cn/anthropic', openai: 'https://api.moonshot.cn/v1' },
+  智谱: { anthropic: 'https://open.bigmodel.cn/api/anthropic', openai: 'https://open.bigmodel.cn/api/paas/v4' },
+  千问: { anthropic: 'https://dashscope.aliyuncs.com/apps/anthropic', openai: 'https://dashscope.aliyuncs.com/compatible-mode/v1' },
+  OpenAI: { responses: 'https://api.openai.com/v1', openai: 'https://api.openai.com/v1' },
+  Gemini: { gemini: 'https://generativelanguage.googleapis.com' },
+  Muse: { anthropic: 'https://api.meta.ai', responses: 'https://api.meta.ai/v1', openai: 'https://api.meta.ai/v1' },
+  中转站或其他: { openai: '', responses: '', anthropic: '', gemini: '' },
+};
+const OTHER = '中转站或其他';
+let editing, format, picked = [], found = [], reading = 0; // editing 正在改哪一个，空的是新加；picked 勾了的模型；found 读到的模型
+function openApi(api) {
+  editing = api?.id;
+  picked = [...api?.models || []]; found = [];
+  $('apiForm').hidden = false; $('addApi').hidden = true;
+  $('apiPresetBox').hidden = !!api;
+  $('apiKey').value = $('apiFind').value = ''; $('apiKey').placeholder = api ? '不换就留空' : '';
+  $('apiFoundNote').textContent = '';
+  if (!api) segment('apiPreset', 'apiPreset', Object.keys(PRESETS).map(n => [n, n]), 'DeepSeek', pickPreset);
+  if (!api) return pickPreset('DeepSeek');
+  $('apiName').value = api.name; $('apiUrl').value = api.url;
+  pickFormat(api.auto ? 'auto' : api.format, { auto: '', ...PRESETS[OTHER] });
+  readApi();
+}
+function pickPreset(name) {
+  $('apiName').value = name === OTHER ? '' : name;
+  picked = []; found = [];
+  pickFormat('auto', { auto: Object.values(PRESETS[name])[0], ...PRESETS[name] });
+}
+function pickFormat(value, urls) {
+  format = value;
+  segment('apiFormat', 'apiFormat', Object.keys(urls).map(k => [k, FORMATS[k]]), value, v => { pickFormat(v, urls); readApi(); });
+  if (urls[value] || !editing && !Object.values(urls).includes('')) $('apiUrl').value = urls[value];
+  else if (!editing && Object.values(PRESETS).some(p => Object.values(p).includes($('apiUrl').value))) $('apiUrl').value = ''; // 从别家换到中转站，地址清掉
+  $('apiFormatNote').textContent = FORMAT_NOTES[value];
+  drawFound();
+}
+async function readApi(asked) { // 地址和密钥都有了，就去读有哪些模型
+  const url = $('apiUrl').value.trim(), key = $('apiKey').value.trim(), turn = ++reading;
+  if (!url || (!key && !editing)) { if (asked) $('apiFoundNote').textContent = '先填好接口地址和密钥。'; return; }
+  $('apiFoundNote').textContent = '正在读模型列表……';
+  try {
+    const list = await call('/api/api-models', { id: editing, format, url, key });
+    if (turn !== reading) return; // 又改过了，等新的那次
+    found = list; $('apiFoundNote').textContent = `读到 ${list.length} 个。勾一个就行，多勾几个方便以后换，先用第一个勾的。`;
+  } catch (e) { if (turn !== reading) return; found = []; $('apiFoundNote').textContent = `${e.message}。`; }
+  drawFound();
+}
+function drawFound() {
+  const word = $('apiFind').value.trim(), all = [...new Set([...picked, ...found])];
+  const list = all.filter(m => m.toLowerCase().includes(word.toLowerCase()));
+  if (word && !all.includes(word) && !/[\s,，]/.test(word)) list.push(word); // 列表里没有的，也能自己加
+  $('apiFound').hidden = !list.length;
+  $('apiFound').replaceChildren(...list.slice(0, 300).map(m => {
+    const l = el('label', 'row'), i = el('input'), who = el('div', 'who'); i.type = 'checkbox'; i.checked = picked.includes(m);
+    i.onchange = () => { picked = i.checked ? [...picked, m] : picked.filter(x => x !== m); };
+    who.append(el('div', '', all.includes(m) ? m : `用“${m}”`)); l.append(i, who);
+    return l;
+  }));
+}
+$('apiFind').oninput = drawFound;
+$('apiRead').onclick = () => readApi(true);
+for (const id of ['apiUrl', 'apiKey']) {
+  $(id).onchange = () => readApi();
+  $(id).onpaste = () => setTimeout(readApi, 50);
+}
+function closeApi() { reading++; $('apiForm').hidden = true; $('addApi').hidden = false; $('apiKey').value = ''; }
+function drawApis() {
+  $('apis').replaceChildren(...data.apis.map(a => {
+    const r = el('div', 'row'), pick = el('label', 'who'), i = el('input'), edit = el('button', '', '改'), x = el('button', '', '删除'); edit.type = x.type = 'button';
+    i.type = 'radio'; i.name = 'apiPick'; i.checked = ai.engine === a.id; i.setAttribute('aria-label', `用 ${a.name}`); i.onchange = () => useAi(a.id);
+    pick.append(el('div', '', a.name), el('div', 'sub', `${FORMATS[a.format]} 格式${a.auto ? '（自动选的）' : ''} · ${a.models.join('、')} · ${a.url}`)); pick.onclick = () => i.click();
+    edit.setAttribute('aria-label', `改 ${a.name}`); x.setAttribute('aria-label', `删除 ${a.name}`);
+    edit.onclick = () => openApi(a);
+    x.onclick = async () => {
+      if (!await sure(`删掉“${a.name}”？`, '密钥和它的对话记录会一起去掉，正在用它的聊天改回用 Claude。', '删掉')) return;
+      try { await call('/api/api', { remove: a.id }); closeApi(); apiOpen = false; await reloadAll(); show(`“${a.name}”删掉了。`); } catch (e) { show(`没删掉：${e.message}`, true); }
+    };
+    r.append(i, pick, edit, x);
+    return r;
+  }));
+  $('addApi').textContent = data.apis.length ? '再加一家' : '加一家';
+}
+$('addApi').onclick = () => openApi();
+$('apiCancel').onclick = () => { closeApi(); if (!data.apis.length) { apiOpen = false; drawAi(); } };
+$('apiForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!picked.length && $('apiFind').value.trim()) picked = [$('apiFind').value.trim()]; // 打了名字没勾，也算
+  $('apiSave').disabled = true;
+  show('正在试能不能用，几秒到一分钟……', false, true);
+  try {
+    const fresh = !editing, { id } = await call('/api/api', { id: editing, name: $('apiName').value, format, url: $('apiUrl').value, key: $('apiKey').value, models: picked });
+    closeApi(); await reloadAll();
+    if (fresh) useAi(id, picked[0]); // 新加的马上用上
+    const { format: used, auto } = data.apis.find(a => a.id === id);
+    show(`“${engineName(id)}”能用${auto ? `，自动选了 ${FORMATS[used]} 格式` : ''}，${fresh ? '已保存，现在就由它来回答。' : '已保存。'}`);
+  } catch (e) { show(e.message, true); }
+  $('apiSave').disabled = false;
+};
+async function readModels() {
+  try { models = await call('/api/models'); } catch (e) { return show(`没读到模型清单：${e.message}`, true); }
+  if (data) { drawAi(); drawChatAi(); }
+}
+async function reloadAll() { await flush(); await readModels(); await load(); }
+
+// 给某个聊天单独选：每个聊天一行，两个下拉框
+let drawnChatAi;
+const named = key => key === 'filehelper' ? '文件传输助手' : key.endsWith('|me') ? `大号在“${[...data.friends, ...data.groups].find(c => c.wxid === key.slice(0, -3))?.name || '别的聊天'}”里` : (alts.get(key) || groups.get(key)).name;
+const aiChats = () => ['filehelper', ...[...chatAi.keys()].filter(k => k.endsWith('|me')), ...alts.keys(), ...groups.keys()];
+function drawChatAi() {
+  const now = JSON.stringify([aiChats(), models, data.acc]);
+  if (now === drawnChatAi) return; // 名单没变就不重画，免得正在选的下拉框丢了焦点
+  drawnChatAi = now;
+  const pick = (options, value, label) => { const s = el('select'); s.setAttribute('aria-label', label); s.append(...options.map(([v, text]) => { const o = el('option', '', text); o.value = v; return o; })); s.value = value; return s; };
+  $('chatAi').replaceChildren(...aiChats().map(key => {
+    const own = chatAi.get(key), name = named(key), id = own ? `${own.engine}|${own.model}` : '';
+    const options = [['', '跟平时一样'], ...Object.keys(models || {}).filter(e => models[e].installed).flatMap(e => [...(isApi(e) ? [] : ['']), ...models[e].models].map(m => [`${e}|${m}`, `${engineName(e)} · ${modelText(e, m)}`]))];
+    if (!options.some(([v]) => v === id)) options.push([id, `${engineName(own.engine)} · ${modelText(own.engine, own.model)}`]);
+    const model = pick(options, id, `${name}用的模型`), effort = pick(Object.entries(EFFORTS).map(([v, t]) => [v, `强度：${t}`]), own?.effort || '', `${name}的思考强度`);
+    effort.disabled = !own;
+    model.onchange = effort.onchange = () => {
+      const [engine, m] = model.value.split('|');
+      model.value ? chatAi.set(key, { engine, model: m, effort: effort.value }) : chatAi.delete(key);
+      effort.disabled = !model.value;
+      changed();
+    };
+    const r = el('div', 'row'), who = el('div', 'who');
+    who.append(el('div', '', name)); r.append(who, model, effort);
+    return r;
+  }));
+}
+
+// ---------- 小号和群 ----------
+function person(c, checked, onchange) {
+  const r = el('label', 'row');
+  const input = el('input'); input.type = 'checkbox'; input.value = c.wxid; input.checked = checked; input.onchange = () => onchange(input.checked);
+  r.append(input, ...face(c));
+  return r;
+}
+function face(c) {
+  const letter = el('span', 'pic', [...c.name][0]);
+  let pic = letter;
+  if (c.img) { pic = el('img', 'pic'); pic.src = c.img; pic.alt = ''; pic.loading = 'lazy'; pic.referrerPolicy = 'no-referrer'; pic.onerror = () => pic.replaceWith(letter); }
+  const who = el('div', 'who'); who.append(el('div', '', c.name)); if (c.sub) who.append(el('div', 'sub', c.sub));
+  return [pic, who];
+}
+
+// 已选的小号，在这里定谁当管理员；不是好友的没法私聊大号，当不了
+function drawChosen() {
+  const friends = new Map(data.friends.map(f => [f.wxid, f]));
+  $('chosen').replaceChildren(...[...alts.values()].map(a => {
+    const friend = friends.get(a.wxid);
+    const r = el('div', 'row'), l = el('label', 'admin'), i = el('input'), x = el('button', '', '移除');
+    i.type = 'checkbox'; i.checked = admins.has(a.wxid); i.disabled = !friend;
+    i.onchange = async () => {
+      if (!i.checked) admins.delete(a.wxid);
+      else {
+        i.checked = false; // 点了确定才算
+        if (!await sure(`让“${a.name}”当管理员？`, '它能读整台电脑、用你的大号收发消息和收退转账、改这里的设置。请只给你自己的号。', '让它当管理员')) return;
+        admins.add(a.wxid);
+      }
+      changed();
+    };
+    l.append(i, '管理员');
+    x.setAttribute('aria-label', `移除 ${a.name}`);
+    x.onclick = () => { alts.delete(a.wxid); drawFriends(); changed(); };
+    r.append(...face({ ...a, img: friend?.img, sub: friend ? '' : '不是大号的好友，当不了管理员' }), l, x);
+    return r;
+  }));
+  if (!alts.size) $('chosen').append(el('div', 'empty', '还没有，在下面选。'));
+}
+
+function drawGroups() {
+  const q = $('findGroup').value.trim().toLowerCase(), box = $('groups');
+  const hit = data.groups.filter(c => c.name.toLowerCase().includes(q));
+  hit.sort((a, b) => groups.has(b.wxid) - groups.has(a.wxid)); // 已选的排前面
+  box.replaceChildren(...hit.slice(0, MAX).map(c => person(c, groups.has(c.wxid), on => { on ? groups.set(c.wxid, c) : groups.delete(c.wxid); groupToggled(c, on); changed(); })));
+  if (!hit.length) box.append(el('div', 'empty', q ? '没有找到，换个词试试。' : '列表是空的，等微信加载完再点“刷新”。'));
+  if (hit.length > MAX) box.append(el('div', 'empty', `还有 ${hit.length - MAX} 个没显示，请用搜索。`));
+}
+
+// 选小号的列表：每个勾上的群一栏，最后一栏是全部好友
+const opened = new Set(['friends']); // 展开着的栏
+function sections() {
+  const friends = new Map(data.friends.map(f => [f.wxid, f]));
+  const list = [...groups.values()].map(g => ({
+    id: g.wxid, name: g.name, empty: !members.has(g.wxid) ? '正在读群成员……' : members.get(g.wxid) ? '' : '没读到群成员，过一会儿点“刷新”再试。',
+    people: (members.get(g.wxid) || []).map(m => friends.has(m.wxid) ? { ...friends.get(m.wxid), name: m.name, sub: friends.get(m.wxid).name === m.name ? '好友' : `好友 · ${friends.get(m.wxid).name}` } : { ...m, sub: '不是好友' }),
+  }));
+  list.push({ id: 'friends', name: '全部好友', people: data.friends });
+  return list;
+}
+function drawFriends() {
+  const q = $('findAlt').value.trim().toLowerCase();
+  const box = $('friends'), top = box.scrollTop;
+  box.replaceChildren(...sections().flatMap(s => {
+    const hit = s.people.filter(c => `${c.name} ${c.sub}`.toLowerCase().includes(q));
+    if (q && !hit.length) return [];
+    const d = el('details'), sum = el('summary'), count = el('span', 'count');
+    count.dataset.ids = JSON.stringify(s.people.map(c => c.wxid));
+    sum.append(el('span', 'title', s.name), count);
+    d.append(sum);
+    const fillRows = () => {
+      if (d.children.length > 1) return; // 展开时才画，群多了也不卡
+      const sorted = hit.sort((a, b) => alts.has(b.wxid) - alts.has(a.wxid)); // 已选的排前面
+      d.append(...sorted.slice(0, MAX).map(c => person(c, alts.has(c.wxid), on => {
+        on ? alts.set(c.wxid, c) : alts.delete(c.wxid);
+        for (const i of box.querySelectorAll('input')) if (i.value === c.wxid) i.checked = on; // 同一个人可能在好几栏里
+        countChosen();
+        changed();
+      })));
+      if (!hit.length) d.append(el('div', 'empty', s.empty || '这里还没有人。'));
+      if (hit.length > MAX) d.append(el('div', 'empty', `还有 ${hit.length - MAX} 个没显示，请用搜索。`));
+    };
+    d.open = !!q || opened.has(s.id);
+    if (d.open) fillRows();
+    d.ontoggle = () => { if (d.open) fillRows(); if (!q) opened[d.open ? 'add' : 'delete'](s.id); };
+    return [d];
+  }));
+  if (!box.children.length) box.append(el('div', 'empty', '没有找到，换个词试试。'));
+  countChosen();
+  box.scrollTop = top;
+}
+function countChosen() {
+  for (const c of all('#friends .count')) {
+    const list = JSON.parse(c.dataset.ids), n = list.filter(id => alts.has(id)).length;
+    c.textContent = `${n ? `已选 ${n} / ` : ''}${list.length} 人`;
+  }
+}
+async function loadMembers(g) {
+  const from = data;
+  let list = null;
+  try { list = await call(`/api/members?acc=${encodeURIComponent(acc)}&group=${encodeURIComponent(g.wxid)}`); }
+  catch (e) { if (from === data) show(`没读到“${g.name}”的群成员：${e.message}`, true); }
+  if (from !== data) return; // 读的时候刷新过或换了大号
+  members.set(g.wxid, list);
+  drawFriends();
+}
+function groupToggled(g, on) {
+  if (on) {
+    opened.add(g.wxid); opened.delete('friends'); // 刚勾的群直接展开
+    drawFriends();
+    $('friends').scrollTop = 0;
+    return loadMembers(g);
+  }
+  const left = sections();
+  for (const m of members.get(g.wxid) || []) if (!left.some(s => s.people.some(c => c.wxid === m.wxid))) alts.delete(m.wxid); // 只在这个群里的小号跟着取消
+  members.delete(g.wxid);
+  drawFriends();
+}
+
+// ---------- 人设和记忆 ----------
+let chatEdits = {}; // 改过的 { 聊天: { persona, notes: [] } }，没改的不提交，免得盖掉微信里刚记的
+const savedChat = key => ({ persona: data.personas[key] || '', notes: data.notes[key] || [] });
+function drawChats() {
+  const names = new Map([['filehelper', '文件传输助手'], ...[...data.alts, ...data.selected].map(c => [c.wxid, c.name])]);
+  const others = [...data.friends, ...data.groups];
+  for (const key of [...Object.keys(data.personas), ...Object.keys(data.notes)]) if (!names.has(key)) names.set(key, others.find(c => c.wxid === key)?.name || key);
+  const now = $('chat').value;
+  $('chat').replaceChildren(...[...names].map(([key, name]) => { const o = el('option', '', name); o.value = key; return o; }));
+  $('chat').value = names.has(now) ? now : 'filehelper';
+  fillChat();
+}
+function fillChat() {
+  const c = chatEdits[$('chat').value] || savedChat($('chat').value);
+  $('persona').value = c.persona; $('notes').value = c.notes.join('\n');
+}
+$('chat').onchange = fillChat;
+$('persona').oninput = $('notes').oninput = () => {
+  const key = $('chat').value, c = { persona: $('persona').value.trim(), notes: $('notes').value.split('\n').map(s => s.trim()).filter(Boolean) };
+  if (JSON.stringify(c) === JSON.stringify(savedChat(key))) delete chatEdits[key]; else chatEdits[key] = c;
+  typed('chats');
+};
+
+// ---------- 自动保存：点选的马上存，打字的等离开输入框再存 ----------
+const payload = () => ({
+  acc, alts: [...alts.keys()], groups: [...groups.keys()], admins: [...admins], adminDirect: $('direct').checked, ai,
+  trigger: { prefix: $('prefix').value, at: $('at').checked }, wrap: { prefix: $('wrapPrefix').value, suffix: $('wrapSuffix').value },
+  groupReply: { quote: $('replyQuote').checked, at: $('replyAt').checked }, archive: { on: $('archiveOn').checked, days: Number($('archiveDays').value) },
+  shortcuts: $('shortcuts').value.split('\n').filter(l => l.trim()).map(l => { const [, name, text] = l.match(/^([^=＝]*)[=＝](.*)$/) || [, l, '']; return { name: name.trim(), text: text.trim() }; }),
+  chats: chatEdits, follow: Number($('follow').value), anywhere: { private: $('anyPrivate').checked, groups: $('anyGroups').checked, prefix: $('anyPrefix').value.trim() },
+  chatAi: aiChats().filter(k => chatAi.has(k)).sort().map(wxid => ({ wxid, ...chatAi.get(wxid) })), limits: { alt: Number($('limitAlt').value), group: Number($('limitGroup').value) },
+  alerts: $('alerts').value.split('\n').map(s => s.trim()).filter(Boolean), skills: $('skillsOn').checked,
+  workDir: $('workDir').value.trim(), memory: { on: $('memOn').checked, dir: $('memDir').value.trim() },
+});
+const TOGETHER = ['alts', 'groups', 'admins']; // 这三样互相牵着，要一起存
+const pack = p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, JSON.stringify(TOGETHER.includes(k) ? [...v].sort() : v)])); // 勾选的先后不算改动
+const typing = new Set(); // 正在打字的那几项
+let failed = {}, saving, timer; // failed：没存上的 { 哪一项: { value, error, offline 是没连上应用 } }，内容没再改就不反复试
+const unsaved = now => Object.keys(now).filter(k => now[k] !== saved[k]);
+function later(ms = 500) { clearTimeout(timer); timer = setTimeout(save, ms); }
+const flush = () => { typing.clear(); return save(); }; // 不等了，现在就存
+function save() {
+  clearTimeout(timer);
+  if (!saved || !data.current) return; // 看的是另一个大号，要点按钮才换过去
+  return saving ||= saveAll().finally(() => { saving = null; showState(); });
+}
+async function saveAll() {
+  for (;;) {
+    const p = payload(), now = pack(p), from = data;
+    const next = unsaved(now).find(k => !typing.has(k) && failed[k]?.value !== now[k]);
+    if (!next) return;
+    const keys = TOGETHER.includes(next) ? TOGETHER : [next];
+    $('pill').textContent = '正在保存……';
+    if (['ai', 'chatAi'].includes(next)) show('正在试新选的模型能不能用，几秒到一分钟……', false, true);
+    try {
+      await call('/api/save', { acc: p.acc, auto: true, ...Object.fromEntries(keys.map(k => [k, p[k]])) });
+      if (from !== data) return; // 存的时候刷新过
+      for (const k of keys) { saved[k] = now[k]; delete failed[k]; }
+      if (next === 'ai') data.ai = { ...p.ai };
+      if (next === 'chats') {
+        for (const [key, c] of Object.entries(p.chats)) {
+          data.personas[key] = c.persona; data.notes[key] = c.notes;
+          if (JSON.stringify(chatEdits[key]) === JSON.stringify(c)) delete chatEdits[key];
+        }
+        saved.chats = '{}';
+      }
+      if (keys === TOGETHER) { data.alts = [...alts.values()]; data.selected = [...groups.values()]; drawChats(); }
+      show('');
+    } catch (e) { for (const k of keys) failed[k] = { value: now[k], error: e.message, offline: e instanceof TypeError }; }
+  }
+}
+let hiding;
+function show(text, bad, stay) { // 下面那一条：有话说时才出现
+  clearTimeout(hiding);
+  $('status').textContent = text; $('status').className = bad ? 'bad' : '';
+  $('bar').hidden = !text;
+  $('undo').hidden = $('save').hidden = true;
+  if (text && !bad && !stay) hiding = setTimeout(() => show(''), 6000);
+}
+function showState() { // 右上角的小标签，和没存上时下面那一条
+  if (!saved) return;
+  const now = pack(payload()), left = unsaved(now), bad = left.filter(k => failed[k]?.value === now[k]);
+  $('pill').hidden = false;
+  $('pill').className = !data.current || left.length ? 'pill dirty' : 'pill dot';
+  $('pill').textContent = !data.current ? '看的是另一个大号' : bad.length ? '有改动没存上' : left.length ? typing.size ? '点别处就保存' : '正在保存……' : '已自动保存';
+  if (!data.current) { show('现在用的不是这个大号。选好小号和群，再点右边换过去。', false, true); $('save').hidden = false; }
+  else if (bad.length) { show(`没存上：${[...new Set(bad.map(k => failed[k].offline ? '应用没在运行，连上后会自动再存' : failed[k].error))].join('；')}`, true); $('undo').hidden = false; }
+  else if (!$('undo').hidden || !$('save').hidden) show(''); // 刚才的问题没有了
+}
+function typed(key) { typing.add(key); changed(); }
+
+function changed() {
+  for (const id of admins) if (!alts.has(id)) admins.delete(id);
+  drawChosen();
+  $('memDir').disabled = document.querySelector('[data-pick=memDir]').disabled = !$('memOn').checked;
+  $('directNote').hidden = !$('direct').checked;
+  const prefix = $('prefix').value.trim();
+  $('sampleAsk').textContent = prefix ? `${prefix} 今天天气怎么样` : $('at').checked ? '@大号 今天天气怎么样' : '（没有触发方式，它不会回）';
+  $('anyNote').hidden = $('anyPrefix').disabled = !$('anyPrivate').checked && !$('anyGroups').checked;
+  drawChatAi();
+  $('archiveNote').hidden = !$('archiveOn').checked;
+  $('sampleQuote').hidden = !$('replyQuote').checked;
+  $('sampleQuote').textContent = `引用　小号：${$('sampleAsk').textContent}`;
+  const name = niceModel(ai.engine === 'claude' && models?.claude.names?.[ai.model] || ai.model || '默认模型');
+  const fill = id => $(id).value.replaceAll('{模型}', () => /^[A-Z][a-z]+ \d/.test(name) ? `Claude ${name}` : name).replaceAll('{强度}', ai.effort || 'medium');
+  $('sampleAnswer').textContent = `${$('replyAt').checked ? '@小号 ' : ''}${fill('wrapPrefix')}晴，最高 12 度。${fill('wrapSuffix')}`;
+  for (const b of all('[data-token]')) b.disabled = $('wrapSuffix').value.includes(b.dataset.token.slice(-4));
+  const now = { people: alts.size + groups.size || '', call: $('anyPrivate').checked ? '私聊全开' : '', ai: engineName(ai.engine), skills: $('skillsOn').checked ? '' : '关', watch: payload().alerts.length || '', power: $('direct').checked ? '直接执行' : '' };
+  for (const b of all('[data-tab]')) { const s = b.querySelector('small'); s.textContent = now[b.dataset.tab] ?? ''; s.title = s.textContent; s.hidden = !s.textContent; }
+  showState();
+  if (saved && data.current && unsaved(pack(payload())).some(k => !typing.has(k))) later();
+}
+const TYPED = { prefix: 'trigger', wrapPrefix: 'wrap', wrapSuffix: 'wrap', workDir: 'workDir', memDir: 'memory', shortcuts: 'shortcuts', anyPrefix: 'anywhere', alerts: 'alerts', limitAlt: 'limits', limitGroup: 'limits', modelName: 'ai', persona: 'chats', notes: 'chats' }; // 输入框属于哪一项
+for (const [id, key] of Object.entries(TYPED)) {
+  $(id).oninput ||= () => typed(key);
+  $(id).onblur = () => { if (typing.delete(key)) later(0); };
+}
+for (const b of all('[data-token]')) b.onclick = () => { // 单独占一行，两个都加就用点隔开
+  const old = $('wrapSuffix').value;
+  $('wrapSuffix').value = `${old}${/\{(模型|强度)\}$/.test(old) ? ' · ' : '\n'}${b.dataset.token}`;
+  changed();
+};
+for (const id of ['at', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'anyPrivate', 'anyGroups', 'skillsOn']) $(id).onchange = changed;
+$('memOn').onchange = async () => {
+  if ($('memOn').checked && !$('memDir').value.trim()) { // 还没选文件夹就先选，选了才算打开
+    $('memOn').checked = false;
+    const dir = await pickDir('');
+    if (dir) { $('memDir').value = dir; $('memOn').checked = true; }
+  }
+  changed();
+};
+$('direct').onchange = async () => {
+  if ($('direct').checked) {
+    $('direct').checked = false; // 点了确定才算
+    $('direct').checked = await sure('管理员的操作不用再问你？', '写文件、删文件、运行命令都会马上执行，不会再等你回复“同意”。', '直接执行');
+  }
+  changed();
+};
+addEventListener('pagehide', flush);
+
+function fillForm() { // 按保存着的设置填好整页
+  acc = data.acc;
+  alts = new Map(data.alts.map(a => [a.wxid, a])); groups = new Map(data.selected.map(g => [g.wxid, g])); admins = new Set(data.admins);
+  ai = { ...data.ai }; apiOpen = false;
+  $('prefix').value = data.trigger.prefix; $('at').checked = data.trigger.at;
+  $('direct').checked = data.adminDirect; $('wrapPrefix').value = data.wrap.prefix; $('wrapSuffix').value = data.wrap.suffix;
+  $('replyQuote').checked = data.groupReply.quote; $('replyAt').checked = data.groupReply.at;
+  $('shortcuts').value = data.shortcuts.map(s => `${s.name} = ${s.text.replace(/\s*\n\s*/g, ' ')}`).join('\n');
+  const choose = (id, value, text) => { // 在微信里能设成清单以外的数
+    const s = $(id);
+    if (![...s.options].some(o => Number(o.value) === value)) { const o = el('option', '', text); o.value = value; s.append(o); }
+    s.value = value;
+  };
+  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`);
+  $('anyPrivate').checked = data.anywhere.private; $('anyGroups').checked = data.anywhere.groups; $('anyPrefix').value = data.anywhere.prefix;
+  chatAi = new Map(data.chatAi.map(({ wxid, ...own }) => [wxid, own])); drawnChatAi = '';
+  $('limitAlt').value = data.limits.alt || ''; $('limitGroup').value = data.limits.group || ''; $('alerts').value = data.alerts.join('\n'); $('skillsOn').checked = data.skills;
+  $('archiveOn').checked = data.archive.on; $('archiveDir').textContent = data.archiveDir;
+  $('workDir').value = data.workDir; $('memOn').checked = data.memory.on; $('memDir').value = data.memory.dir;
+  for (const id of members.keys()) if (!groups.has(id)) members.delete(id);
+  chatEdits = {}; drawChats(); drawApis();
+  typing.clear(); failed = {}; saved = pack(payload());
+  drawAi(); drawFriends(); drawGroups(); changed();
+  return Promise.all([...groups.values()].filter(g => !members.get(g.wxid)).map(loadMembers));
+}
+
+async function load(wanted = acc) {
+  try { data = await call('/api/data' + (wanted ? `?acc=${encodeURIComponent(wanted)}` : '')); }
+  catch (e) {
+    $('account').textContent = '没读到';
+    $('wait').replaceChildren(el('p', '', '没有读到微信。请确认大号已经在扶摇里登录，再点右上角的“刷新”。'));
+    return show(e.message, true);
+  }
+  $('account').textContent = '';
+  if (data.accounts.length > 1) {
+    const s = el('select');
+    s.setAttribute('aria-label', '大号');
+    for (const a of data.accounts) { const o = el('option', '', a.name); o.value = a.wxid; o.selected = a.wxid === data.acc; s.append(o); }
+    s.onchange = async () => { await flush(); load(s.value); };
+    $('account').append(s);
+  } else $('account').append(data.accounts[0].name);
+  $('noTalks').hidden = data.talks.length > 0;
+  $('talks').replaceChildren(...data.talks.map(t => {
+    const b = el('button', '', t.name);
+    b.onclick = async () => { try { await call('/api/open', { key: t.wxid }); show(`已在 Claude 桌面版打开“${t.name}”。`); } catch (e) { show(e.message, true); } };
+    return b;
+  }));
+  members.clear();
+  openTab(page);
+  await fillForm();
+}
+
+function sure(title, text, yes) { // 弹出来问一句，返回点没点确定
+  $('sureTitle').textContent = title; $('sureText').textContent = text; $('yes').textContent = yes;
+  $('sure').returnValue = '';
+  $('sure').showModal();
+  return new Promise(done => $('sure').onclose = () => done($('sure').returnValue === 'yes'));
+}
+$('yes').onclick = () => $('sure').close('yes');
+$('no').onclick = () => $('sure').close('');
+$('reload').onclick = async () => { loadStats(); await flush(); load(); };
+$('undo').onclick = () => load();
+$('save').onclick = async () => { // 换成正在看的这个大号
+  $('save').disabled = true;
+  try { await call('/api/save', payload()); await load(); show('换好了，马上生效。'); } catch (e) { show(`没换成：${e.message}`, true); $('save').hidden = false; }
+  $('save').disabled = false;
+};
+$('findAlt').oninput = () => data && drawFriends();
+$('findGroup').oninput = () => data && drawGroups();
+
+// ---------- 选文件夹 ----------
+let here;
+async function browse(dir) {
+  let d;
+  try { d = await call('/api/dirs?path=' + encodeURIComponent(dir)); } catch (e) { $('here').textContent = `打不开：${e.message}`; return; }
+  here = d.path;
+  $('here').textContent = here || '选一个盘';
+  $('choose').disabled = !here;
+  const item = (text, to) => { const b = el('button', '', text); b.onclick = () => browse(to); return b; };
+  $('dirs').replaceChildren(...(d.parent !== null ? [item('↑ 上一级', d.parent)] : []), ...d.dirs.map(p => item(p.split('\\').filter(Boolean).at(-1), p)));
+  $('dirs').scrollTop = 0;
+}
+async function pickDir(start) { // 返回选好的文件夹，取消了是空的
+  here = undefined;
+  $('picker').returnValue = '';
+  $('picker').showModal();
+  const closed = new Promise(done => $('picker').onclose = () => done($('picker').returnValue));
+  await browse(start);
+  if (here === undefined) await browse('');
+  return closed;
+}
+for (const b of all('[data-pick]')) b.onclick = async () => {
+  const dir = await pickDir($(b.dataset.pick).value);
+  if (dir) { $(b.dataset.pick).value = dir; changed(); }
+};
+$('cancel').onclick = () => $('picker').close('');
+$('choose').onclick = () => $('picker').close(here);
+
+openTab('dash');
+load();
+readModels();
+</script>
+</body>
+</html>
