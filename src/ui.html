@@ -256,6 +256,10 @@
         <label class="check">群里 @ 提问的人<input type="checkbox" id="replyAt"></label>
         <p>引用发出去的，手机上能看到，电脑微信的窗口里有时不显示。微信不让引用时，会自动改发普通消息。</p>
       </section>
+      <section>
+        <div><h2>做得久时报进度</h2><p>先发计划清单，以后有更新才发，最多每分钟一条。随时发“进度”都能查。</p></div>
+        <div class="field"><label for="idleReport">一直没有更新时</label><select id="idleReport"><option value="0">不发，等有更新再说</option><option value="3">每 3 分钟也报一次</option><option value="5">每 5 分钟也报一次</option><option value="10">每 10 分钟也报一次</option></select></div>
+      </section>
     </div>
 
     <div class="panel" data-panel="ai" role="tabpanel">
@@ -287,6 +291,12 @@
           <input type="text" id="modelName" placeholder="完整的模型名，例如 claude-opus-5-6" aria-label="完整的模型名" spellcheck="false" hidden>
           <p id="modelNote"></p></div>
         <div class="field" id="effortBox"><h2>思考强度</h2><div class="seg" id="effort" role="radiogroup" aria-label="思考强度"></div><p>越高想得越细，也越慢、越费额度。</p><p id="effortNote" hidden>各家认得的不一样，换的时候会先试一下，它不认就不换。</p></div>
+      </section>
+      <section>
+        <div><h2>每个 AI 的默认模型</h2><p>选了“默认模型”、换到这个 AI，或自动换过来时，就用它。</p></div>
+        <div class="rows" id="defaults"></div>
+        <label class="check">正在用的 AI 用不了时，自动换另一个能用的<input type="checkbox" id="autoSwitch"></label>
+        <p class="note">没登录、额度用完、连不上这些都算。按上面从上到下的顺序换，十分钟后再试原来那个。聊的内容会发给换过去的那家，按用量付费的会花钱。</p>
       </section>
       <section>
         <div><h2>某个聊天想用别的</h2><p>不用管就都跟上面一样。例如只让某个群用又快又省的 Haiku，就在这里选。</p></div>
@@ -374,6 +384,7 @@ const MAX = 200; // 一次最多显示多少行，多了请用搜索
 const EFFORTS = { '': '默认', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' };
 const CLAUDE_NOTES = { opus: '最聪明', sonnet: '均衡', haiku: '最快', fable: '要另外买额度' };
 let data, saved, alts = new Map(), groups = new Map(), admins = new Set(), chatAi = new Map(), acc; // chatAi：单独选了模型的聊天
+let defaults = new Map(); // 每个 AI 的默认模型，没有的用它自己的
 let ai = { engine: 'claude', model: '', effort: '' }, models; // models：两个 AI 装没装、有哪些模型，读到之前是空的
 const members = new Map(); // 群 id → 群成员，没读到是 null
 
@@ -533,8 +544,8 @@ async function loadSkills() {
 // claude-opus-5-6 写成 Opus 5.6，别家的原样，和 bot.js 里的 niceModel 一样
 const niceModel = name => name.replace(/\[.*\]$/, '').replace(/^(?:.*\/)?claude-([a-z])([a-z]*)-(\d+)(?:[-.](\d{1,2}))?(?:-\d{8})?$/, (_, a, rest, big, small) => `${a.toUpperCase()}${rest} ${big}${small ? `.${small}` : ''}`);
 function modelText(engine, model) {
-  const full = engine === 'claude' && models?.claude.names?.[model];
-  return model ? niceModel(full || model) : `默认模型${full ? `（${niceModel(full)}）` : ''}`;
+  const real = model || defaults.get(engine) || '', name = niceModel((engine === 'claude' && models?.claude.names?.[real]) || real);
+  return model ? name : `默认模型${name ? `（${name}）` : ''}`;
 }
 const engineName = e => ({ claude: 'Claude', workbuddy: 'WorkBuddy' })[e] || models?.[e]?.name || e;
 let apiOpen = false; // 点了“自定义模型”，还没加好或没选定是哪一家
@@ -559,6 +570,19 @@ function drawAi() {
   $('noWorkbuddy').hidden = !models || models.workbuddy.installed;
   document.querySelector('[name=engine][value=workbuddy]').disabled = !models?.workbuddy.installed && ai.engine !== 'workbuddy';
 }
+const apiDefault = e => models[e].models.includes(defaults.get(e)) ? defaults.get(e) : models[e].models[0];
+function drawDefaults() {
+  $('defaults').replaceChildren(...Object.keys(models || {}).filter(e => models[e].installed).map(e => {
+    const r = el('div', 'row'), who = el('div', 'who'), s = el('select'), own = models[e].names?.[''], now = isApi(e) ? apiDefault(e) : defaults.get(e) || '';
+    s.setAttribute('aria-label', `${engineName(e)} 的默认模型`);
+    const options = [...(isApi(e) ? [] : [['', `它自己的默认${own ? `（${niceModel(own)}）` : ''}`]]), ...models[e].models.map(m => [m, modelText(e, m)])];
+    if (!options.some(([v]) => v === now)) options.push([now, modelText(e, now)]);
+    s.append(...options.map(([v, text]) => { const o = el('option', '', text); o.value = v; return o; })); s.value = now;
+    s.onchange = () => { defaults.set(e, s.value); drawAi(); drawnChatAi = ''; drawChatAi(); changed(); };
+    who.append(el('div', '', engineName(e))); r.append(who, s);
+    return r;
+  }));
+}
 segment('effort', 'effort', Object.entries(EFFORTS), '', value => { ai.effort = value; changed(); });
 function pickEngine() {
   apiOpen = this.value === 'api';
@@ -568,7 +592,7 @@ function pickEngine() {
 }
 function useAi(engine, model) {
   const old = data.ai; // 换回原来那个，就把原来的模型也带回来
-  ai = { ...ai, engine, model: model ?? (engine === old.engine ? old.model : isApi(engine) ? models[engine].models[0] : '') };
+  ai = { ...ai, engine, model: model ?? (engine === old.engine ? old.model : isApi(engine) ? apiDefault(engine) : '') };
   if (isApi(engine)) ai.effort = '';
   drawAi(); drawApis(); changed();
 }
@@ -686,7 +710,7 @@ $('apiForm').onsubmit = async e => {
 };
 async function readModels() {
   try { models = await call('/api/models'); } catch (e) { return show(`没读到模型清单：${e.message}`, true); }
-  if (data) { drawAi(); drawChatAi(); }
+  if (data) { drawAi(); drawDefaults(); drawnChatAi = ''; drawChatAi(); }
 }
 async function reloadAll() { await flush(); await readModels(); await load(); }
 
@@ -865,8 +889,9 @@ const payload = () => ({
   trigger: { prefix: $('prefix').value, at: $('at').checked }, wrap: { prefix: $('wrapPrefix').value, suffix: $('wrapSuffix').value },
   groupReply: { quote: $('replyQuote').checked, at: $('replyAt').checked }, archive: { on: $('archiveOn').checked, days: Number($('archiveDays').value) },
   shortcuts: $('shortcuts').value.split('\n').filter(l => l.trim()).map(l => { const [, name, text] = l.match(/^([^=＝]*)[=＝](.*)$/) || [, l, '']; return { name: name.trim(), text: text.trim() }; }),
-  chats: chatEdits, follow: Number($('follow').value), anywhere: { private: $('anyPrivate').checked, groups: $('anyGroups').checked, prefix: $('anyPrefix').value.trim() },
-  chatAi: aiChats().filter(k => chatAi.has(k)).sort().map(wxid => ({ wxid, ...chatAi.get(wxid) })), limits: { alt: Number($('limitAlt').value), group: Number($('limitGroup').value) },
+  chats: chatEdits, follow: Number($('follow').value), idleReport: Number($('idleReport').value), anywhere: { private: $('anyPrivate').checked, groups: $('anyGroups').checked, prefix: $('anyPrefix').value.trim() },
+  chatAi: aiChats().filter(k => chatAi.has(k)).sort().map(wxid => ({ wxid, ...chatAi.get(wxid) })), defaults: [...defaults].sort().map(([engine, model]) => ({ engine, model })), autoSwitch: $('autoSwitch').checked,
+  limits: { alt: Number($('limitAlt').value), group: Number($('limitGroup').value) },
   alerts: $('alerts').value.split('\n').map(s => s.trim()).filter(Boolean), skills: $('skillsOn').checked,
   workDir: $('workDir').value.trim(), memory: { on: $('memOn').checked, dir: $('memDir').value.trim() },
 });
@@ -889,7 +914,7 @@ async function saveAll() {
     if (!next) return;
     const keys = TOGETHER.includes(next) ? TOGETHER : [next];
     $('pill').textContent = '正在保存……';
-    if (['ai', 'chatAi'].includes(next)) show('正在试新选的模型能不能用，几秒到一分钟……', false, true);
+    if (['ai', 'chatAi', 'defaults'].includes(next)) show('正在试新选的模型能不能用，几秒到一分钟……', false, true);
     try {
       await call('/api/save', { acc: p.acc, auto: true, ...Object.fromEntries(keys.map(k => [k, p[k]])) });
       if (from !== data) return; // 存的时候刷新过
@@ -958,7 +983,7 @@ for (const b of all('[data-token]')) b.onclick = () => { // 单独占一行，�
   $('wrapSuffix').value = `${old}${/\{(模型|强度)\}$/.test(old) ? ' · ' : '\n'}${b.dataset.token}`;
   changed();
 };
-for (const id of ['at', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'anyPrivate', 'anyGroups', 'skillsOn']) $(id).onchange = changed;
+for (const id of ['at', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'idleReport', 'anyPrivate', 'anyGroups', 'skillsOn', 'autoSwitch']) $(id).onchange = changed;
 $('memOn').onchange = async () => {
   if ($('memOn').checked && !$('memDir').value.trim()) { // 还没选文件夹就先选，选了才算打开
     $('memOn').checked = false;
@@ -989,8 +1014,9 @@ function fillForm() { // 按保存着的设置填好整页
     if (![...s.options].some(o => Number(o.value) === value)) { const o = el('option', '', text); o.value = value; s.append(o); }
     s.value = value;
   };
-  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`);
+  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`); choose('idleReport', data.idleReport, `每 ${data.idleReport} 分钟也报一次`);
   $('anyPrivate').checked = data.anywhere.private; $('anyGroups').checked = data.anywhere.groups; $('anyPrefix').value = data.anywhere.prefix;
+  defaults = new Map(data.defaults.map(d => [d.engine, d.model])); $('autoSwitch').checked = data.autoSwitch;
   chatAi = new Map(data.chatAi.map(({ wxid, ...own }) => [wxid, own])); drawnChatAi = '';
   $('limitAlt').value = data.limits.alt || ''; $('limitGroup').value = data.limits.group || ''; $('alerts').value = data.alerts.join('\n'); $('skillsOn').checked = data.skills;
   $('archiveOn').checked = data.archive.on; $('archiveDir').textContent = data.archiveDir;
@@ -998,7 +1024,7 @@ function fillForm() { // 按保存着的设置填好整页
   for (const id of members.keys()) if (!groups.has(id)) members.delete(id);
   chatEdits = {}; drawChats(); drawApis();
   typing.clear(); failed = {}; saved = pack(payload());
-  drawAi(); drawFriends(); drawGroups(); changed();
+  drawAi(); drawDefaults(); drawFriends(); drawGroups(); changed();
   return Promise.all([...groups.values()].filter(g => !members.get(g.wxid)).map(loadMembers));
 }
 

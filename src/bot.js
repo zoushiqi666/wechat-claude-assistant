@@ -34,11 +34,11 @@ const STATE_FILE = path.join(DATA_DIR, 'state.json');
 // { acc 大号wxid, alts 小号 [{wxid,name,outside 不是大号好友}], groups [{wxid,name}], sessions {聊天: 对话 id，键见 slotOf},
 //   trigger 群里怎么触发 {prefix,at}, wrap Claude 回复的 {prefix,suffix}（里面的 {模型} 和 {强度} 见 wrapped）, workDir 会话文件夹, memory {on,dir},
 //   admins 也当管理员的小号 [wxid], adminDirect 管理员的操作不用同意直接执行, adminDirs {管理员的聊天: 当前对话所在的文件夹}, adminIds 管理员用过的对话 id,
-//   ai 用哪个 AI {engine, model, effort}，model 和 effort 空着就是默认, chatAi 单独选了模型的聊天 [{wxid, engine, model, effort}],
+//   ai 用哪个 AI {engine, model, effort}，model 和 effort 空着就是默认, chatAi 单独选了模型的聊天 [{wxid, engine, model, effort}], defaults 每个 AI 的默认模型，没写的用它自己的 [{engine, model}], autoSwitch 这个 AI 用不了时自动换另一个能用的,
 //   limits 每个小号、每个群每天最多回答几次 {alt, group}，0 是不限, alerts 选中的群里有人说到就提醒的词, skills 管理员能不能用本机的 Claude 技能,
 //   groupReply {quote 每条回复都引用主人发的那条, at 群里回答时 @提问的人}, quoteAll 引用已经改成哪里都管（2.5.0 以前只管群里）, archive 选中的群的聊天记录 {on, days 留几天，0 是一直留}, personas {聊天: 人设}, notes {聊天: [长期记住的事]},
 //   shortcuts 快捷指令 [{name,text}], jobs 定时，见“定时”一节, apis 自定义模型，见“自定义模型”一节,
-//   follow 群里叫一次后几分钟内不用再叫，0 是关, anywhere 大号在别的聊天里发指令 {private 所有私聊, groups 所有群, prefix 暗号} }
+//   follow 群里叫一次后几分钟内不用再叫，0 是关, idleReport 没有新进展时隔几分钟也报一次进度，0 是有更新才报, anywhere 大号在别的聊天里发指令 {private 所有私聊, groups 所有群, prefix 暗号} }
 const state = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) : {};
 if (state.alt) state.alts = [state.alt]; // 1.2.0 只能选一个小号
 delete state.alt;
@@ -74,8 +74,11 @@ state.apis ||= [];
 state.modelNames ||= {}; // opus 这类简称指的是哪个版本，见 readNames
 for (const a of state.apis) a.format ||= 'anthropic'; // 2.1.0 只有这一种
 state.follow ||= 0;
+state.idleReport ||= 0;
 state.anywhere ||= { private: false, groups: false, prefix: '#' };
 state.chatAi ||= [];
+state.defaults ||= [];
+state.autoSwitch ||= false;
 state.limits ||= { alt: 0, group: 0 };
 state.alerts ||= [];
 state.skills ??= true;
@@ -252,6 +255,7 @@ const attr = (xml, name) => plain(xml.match(new RegExp(`\\b${name}\\s*=\\s*"([^"
 // 把一条消息写成文字
 function describeMessage({ kind, type, text = '', raw_xml: xml = '' }) {
   const lines = (...parts) => parts.filter(Boolean).join('\n  ');
+  if (kind === 'app' && tag(xml, 'type') === '74') return `《${tag(xml, 'title') || text}》，文件对方还在上传，传完会自动再发来`;
   if (['link', 'mini_program', 'app', 'quote'].includes(kind)) return lines(tag(xml, 'title') || text, tag(xml, 'des'), tag(xml, 'url'));
   if (kind === 'chat_record') {
     const items = tag(xml, 'recorditem').match(/<dataitem[^]*?<\/dataitem>/g) || [];
@@ -280,10 +284,20 @@ function quoted({ kind, raw_xml: xml = '' }) {
 const recent = [];
 function remember(m) {
   if (m.kind === 'other' && m.type !== 37) return; // 微信自己的同步消息
+  if (m.from_self) m.bot = !m.msg_id || recentSent.includes(echoOf(m.chat, m.text || '')); // 助手发的，不是大号手打的
   recent.push(m);
   if (recent.length > 500) recent.shift();
   if (state.archive.on && state.groups.some(g => g.wxid === m.chat)) archive(m);
 }
+
+// 一个聊天最近说了什么，分得清哪句是助手发的、哪句是电脑主人用大号亲手发的
+const byHand = m => m.from_self && !m.bot && ['text', 'quote'].includes(m.kind);
+const lastTalk = chat => recent.filter(m => m.chat === chat && m.kind !== 'system').slice(-12);
+const talkLines = chat => lastTalk(chat).map(m => `${m.bot ? '助手' : chat === CHAT ? '主人' : m.from_self ? '大号（人亲手发的）' : m.sender_group_nick || m.sender_nick || '对方'}：${describeMessage(m).replace(/\s+/g, ' ').slice(0, 200) || `[${KINDS[m.kind]}]`}`).join('\n');
+// 小号的私聊里，大号也亲手说过话的，对方的话不一定是对助手说的，让 AI 自己分辨
+const maybeNotForUs = ({ key, from, job }) => !from && !job && key !== CHAT && lastTalk(key).some(byHand);
+const afterHand = id => { const i = recent.findIndex(m => m.msg_id === id), m = i > 0 && recent.slice(0, i).findLast(m => m.chat === recent[i].chat); return m && byHand(m) ? describeMessage(m).replace(/\s+/g, ' ').slice(0, 100) : ''; }; // 紧挨着的上一句是大号亲手说的什么
+const talkNote = next => maybeNotForUs(next) ? `（这个聊天里，电脑的主人也在用大号亲手跟我说话。最近的聊天：\n${talkLines(next.key)}\n先看我这句是对谁说的：明显是在回大号、不是找你的，就不用管，只回复：${NO_REPLY}；是找你的或拿不准，就照常处理）` : '';
 
 // ---------- 群聊记录：选中的群里所有人的消息，每个群一个文件，默认不开 ----------
 // 每行一条 { t 秒, w 谁的 wxid, n 当时的名字, k 类型, s 内容 }。名字不用大号起的备注，免得在群里说出来
@@ -351,6 +365,15 @@ async function downloadSticker(xml = '') {
   return file;
 }
 
+// 太大的文件扶摇取不到，但电脑微信自己可能已经下载好了：按名字、大小和 md5 在它的文件夹里找。它给重名的加“(1)”，所以只比开头
+function findInWechat({ raw_xml: xml = '', text = '' }) {
+  const size = Number(tag(xml, 'totallen')), md5 = tag(xml, 'md5'), stem = path.parse(tag(xml, 'title') || text).name;
+  if (!size || !stem) return;
+  const list = dir => { try { return fs.readdirSync(dir).map(n => path.join(dir, n)); } catch { return []; } };
+  const roots = list(path.join(process.env.APPDATA || '', 'Tencent', 'xwechat', 'config')).filter(f => f.endsWith('.ini')).map(f => fs.readFileSync(f, 'utf8').trim()); // 里面写着主人选的存储位置
+  return [...new Set([...roots, path.join(os.homedir(), 'Documents')])].flatMap(root => list(path.join(root, 'xwechat_files'))).flatMap(account => list(path.join(account, 'msg', 'file'))).flatMap(list)
+    .find(f => path.basename(f).startsWith(stem) && fs.statSync(f, { throwIfNoEntry: false })?.size === size && (!md5 || crypto.createHash('md5').update(fs.readFileSync(f)).digest('hex') === md5));
+}
 // 把微信里收到的图片、表情、视频或文件存下来，返回保存的位置
 async function fetchFile(m, dir = path.join(state.workDir, '微信收到的文件')) {
   let data = {}, error = '';
@@ -362,16 +385,34 @@ async function fetchFile(m, dir = path.join(state.workDir, '微信收到的文�
       if (r.code === 0) data = r.data; else error = r.msg;
     }
   }
+  const saved = m.kind === 'file' && !m.media_path && !data.media_path && findInWechat(m);
   const size = f => fs.statSync(f, { throwIfNoEntry: false })?.size || 0;
-  const from = [sticker, data.media_path, m.media_path, m.image_path].filter(Boolean).sort((a, b) => size(b) - size(a))[0];
-  if (!from || !size(from)) throw new Error(error || '微信没给出文件');
+  const from = [sticker, data.media_path, saved, m.media_path, m.image_path].filter(Boolean).sort((a, b) => size(b) - size(a))[0];
+  if (!from || !size(from)) throw new Error((error || '微信没给出文件') + (m.kind === 'file' ? `。电脑微信里也还没有这个文件${bigness(m)}。在电脑微信的聊天里点一下它，下载好就能取到，重发一遍多半还是这样` : ''));
   fs.mkdirSync(dir, { recursive: true });
-  const name = m.kind !== 'file' ? `${KINDS[m.kind]}${path.extname(from)}` : data.media_name || m.media_name || path.basename(from);
+  const name = m.kind !== 'file' ? `${KINDS[m.kind]}${path.extname(from)}` : data.media_name || m.media_name || (saved && tag(m.raw_xml, 'title')) || path.basename(from);
   const stamp = new Date().toLocaleString('sv').replace(/[-:]/g, '').replace(' ', '-');
   const to = path.join(dir, `${stamp}-${m.msg_id.slice(-4)}-${name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')}`);
   fs.copyFileSync(from, to);
   if (sticker) fs.rmSync(sticker);
   return to;
+}
+
+const bigness = m => { const size = Number(tag(m.raw_xml, 'totallen')); return size ? `（${(size / 1e6).toFixed(1)} MB）` : ''; };
+// 取不到的文件，半小时内在电脑微信里下载好了就接着交给它。next 是带着这个文件的那件事
+const downloads = new Map(); // 哪个文件 → { key 哪个聊天, timer }
+function awaitDownload(m, next) {
+  const id = tag(m.raw_xml, 'md5') || m.msg_id, end = Date.now() + 30 * 60000;
+  if (!Number(tag(m.raw_xml, 'totallen')) || downloads.has(id)) return;
+  downloads.set(id, { key: next.key, timer: setInterval(() => {
+    const found = findInWechat(m);
+    if (!found && Date.now() < end) return;
+    dropDownloads(d => d === downloads.get(id));
+    if (found) quoting.run(next.msg, () => hand({ ...next, time: new Date(), files: [{ ...m, media_path: found, media_name: tag(m.raw_xml, 'title') }], text: '刚才没取到的这个文件，电脑微信里下载好了' }));
+  }, 5000) });
+}
+function dropDownloads(match) {
+  for (const [id, d] of downloads) if (match(d)) { clearInterval(d.timer); downloads.delete(id); }
 }
 
 // 一条消息的完整内容；视频另外截 6 张画面，Claude 只能看图
@@ -663,7 +704,7 @@ function changeNote(key, number, text) {
 }
 
 // ---------- 快捷指令：发一个词，换成写好的一长段要求 ----------
-const COMMANDS = ['同意', '拒绝', '停止', '新对话', '使用说明', '设置', '用量', '定时', '取消定时', '人设', '记忆', '改记忆', '删记忆', '清空记忆', '结束', '进度', '快捷', '模型', '强度', '本聊天模型', '本聊天强度', '会话', '切换', '项目', '说明', '技能'];
+const COMMANDS = ['同意', '拒绝', '停止', '新对话', '使用说明', '设置', '用量', '定时', '取消定时', '人设', '记忆', '改记忆', '删记忆', '清空记忆', '结束', '进度', '快捷', '模型', '强度', '本聊天模型', '默认模型', '自动换', '本聊天强度', '会话', '切换', '项目', '说明', '技能'];
 function checkShortcuts(list) {
   list = list.map(({ name, text }) => ({ name: name.trim(), text: text.trim() }));
   for (const { name, text } of list) {
@@ -763,10 +804,13 @@ const ADMIN_TOOLS = [
       wrap: obj({ prefix: { type: 'string', description: 'Claude 回复的前缀' }, suffix: { type: 'string', description: 'Claude 回复的后缀。前缀和后缀里写 {模型}、{强度}，发出去时会换成回答用的模型和思考强度，例如换行后写“{模型} · {强度}”，会显示成“Claude Opus 5.6 · high”' } }),
       groupReply: obj({ quote: { type: 'boolean', description: '每条回复都引用主人发的那条消息，私聊和群里都管' }, at: { type: 'boolean', description: '群里回答时 @ 提问的人' } }),
       follow: { type: 'integer', description: '群里叫一次以后，几分钟内接着说不用再加前缀或 @，0 是关，最多 60' },
+      idleReport: { type: 'integer', description: '做事时进度有更新才发。这里是没有更新时隔几分钟也报一次，0 是不报，最多 60' },
       anywhere: { ...obj({ private: { type: 'boolean', description: '私聊全开：大号在所有好友的私聊里都能发指令' }, groups: { type: 'boolean', description: '大号在所有群里都能发指令' }, prefix: str('暗号，消息以它开头才算') }), description: '大号自己在别的聊天里发暗号开头的话，就以管理员身份叫出 AI，对方看得到回答。好友发的不算' },
       alerts: ids('关键词提醒：选中的群里有人说到这些词，就转到文件传输助手。这是整份名单'),
       limits: { ...obj({ alt: { type: 'integer', description: '每个小号' }, group: { type: 'integer', description: '每个群' } }), description: '每天最多回答几次，0 是不限，管理员不受限' },
       chatAi: { type: 'array', items: obj({ wxid: str('小号或群的 wxid，文件传输助手是 filehelper'), engine: str('claude、workbuddy，或 get_settings 的 models 里列出的自定义模型编号，api- 开头'), model: str('模型名，空字符串为默认'), effort: { type: 'string', enum: ['', 'low', 'medium', 'high', 'xhigh', 'max'] } }, ['wxid', 'engine', 'model', 'effort']), description: '单独选了模型的聊天，其他聊天用 ai 里的。这是整份名单，去掉一个就是改回跟大家一样' },
+      defaults: { type: 'array', items: obj({ engine: str('同 ai 里的 engine'), model: str('模型名，空字符串是用这个 AI 自己的默认') }, ['engine', 'model']), description: '每个 AI 的默认模型：选了“默认模型”、换到这个 AI、自动换过来时用它。只传要改的' },
+      autoSwitch: { type: 'boolean', description: '正在用的 AI 用不了时（没登录、额度用完、连不上等），自动换另一个能用的 AI，用它的默认模型。聊的内容会发给换过去的那家，按用量付费的会花钱' },
       skills: { type: 'boolean', description: '管理员能不能用这台电脑上的 Claude 技能' },
       archive: { ...obj({ on: { type: 'boolean' }, days: { type: 'integer', description: '留几天，0 是一直留' } }), description: '群聊记录：把选中的群里所有人的消息存在这台电脑上，用来总结和查找' },
       workDir: { type: 'string', description: '会话文件夹' },
@@ -996,8 +1040,11 @@ const fillSettings = input => ({
   adminDirect: input.adminDirect ?? state.adminDirect,
   shortcuts: input.shortcuts ?? state.shortcuts,
   follow: input.follow ?? state.follow,
+  idleReport: input.idleReport ?? state.idleReport,
   anywhere: { ...state.anywhere, ...input.anywhere },
   chatAi: input.chatAi ?? state.chatAi,
+  defaults: [...state.defaults.filter(d => !input.defaults?.some(n => n.engine === d.engine)), ...input.defaults || []],
+  autoSwitch: input.autoSwitch ?? state.autoSwitch,
   limits: { ...state.limits, ...input.limits },
   alerts: input.alerts ?? state.alerts,
   skills: input.skills ?? state.skills,
@@ -1033,7 +1080,7 @@ async function callTool(talk, name, input) {
   if (Object.hasOwn(CHAT_TOOLS, name)) return CHAT_TOOLS[name].run(input, talk);
   if (name === 'group_history' && !isAdmin(talk.key) && hasHistory(talk.key)) return groupHistory({ ...input, group: talk.key });
   if (!isAdmin(talk.key)) throw new Error('没有这个工具');
-  if (name === 'get_settings') return { acc: accWxid, accounts: await listAccounts(), alts: state.alts, groups: state.groups, trigger: state.trigger, wrap: state.wrap, groupReply: state.groupReply, archive: state.archive, workDir: state.workDir, memory: state.memory, admins: state.admins, adminDirect: !!state.adminDirect, shortcuts: state.shortcuts, follow: state.follow, anywhere: state.anywhere, alerts: state.alerts, limits: state.limits, chatAi: state.chatAi, skills: state.skills, ai: state.ai, models: await listModels() };
+  if (name === 'get_settings') return { acc: accWxid, accounts: await listAccounts(), alts: state.alts, groups: state.groups, trigger: state.trigger, wrap: state.wrap, groupReply: state.groupReply, archive: state.archive, workDir: state.workDir, memory: state.memory, admins: state.admins, adminDirect: !!state.adminDirect, shortcuts: state.shortcuts, follow: state.follow, anywhere: state.anywhere, alerts: state.alerts, limits: state.limits, chatAi: state.chatAi, defaults: state.defaults, autoSwitch: state.autoSwitch, skills: state.skills, ai: state.ai, models: await listModels() };
   if (name === 'find_contacts') {
     const hit = list => list.filter(c => `${c.name} ${c.sub || ''}`.toLowerCase().includes((input.query || '').toLowerCase())).slice(0, 50).map(({ wxid, name, sub }) => ({ wxid, name, sub }));
     if (input.group) return { members: hit(await readMembers(accWxid, input.group)) };
@@ -1213,7 +1260,7 @@ function adminCommand(text, talk, to) {
     pick = [text, 1];
   }
   const s = pick && talk.listed?.[pick[1] - 1], slot = slotOf(key);
-  let model = text.match(/^(本聊天)?模型(?:\s*(\d+)|\s+(\S+(?:\s+\S+){0,2}))?$/);
+  let model = text.match(/^(本聊天|默认)?模型(?:\s*(\d+)|\s+(\S+(?:\s+\S+){0,2}))?$/);
   if (model?.[3] && !/^[\w.:/[\] -]+$/.test(model[3]) && !state.apis.some(a => a.name === model[3] || a.models.includes(model[3]))) model = null; // 带中文的，是自定义模型的名字才算
   const effort = text.match(/^(本聊天)?强度\s*(默认|低|中|高|很高|最高)?$/);
   if (text === '设置') say(`【设置】${settingsText(state)}\n\n${SETTINGS_HELP}`, to);
@@ -1223,7 +1270,12 @@ function adminCommand(text, talk, to) {
     state.chatAi = state.chatAi.filter(c => c.wxid !== key);
     saveState();
     say(`好，这个聊天改回跟大家一样，用 ${aiText(state.ai)}。`, to);
-  } else if (model) modelCommand(model[2], model[3], key, to, !!model[1]).catch(e => say(e.message, to));
+  } else if (/^自动换\s*[开关]$/.test(text)) {
+    state.autoSwitch = text.endsWith('开');
+    saveState();
+    const others = spares(aiOf(key)).map(aiText);
+    say(!state.autoSwitch ? '好，AI 用不了时只报错，不换。' : others.length ? `好，AI 用不了时自动换，按这个顺序：\n${others.join('\n')}\n聊的内容会发给换过去的那家，按用量付费的会花钱。` : '打开了。不过现在只有一个 AI，还没有能换的。在电脑上的设置页“AI 模型”里再加一个。', to);
+  } else if (model) modelCommand(model[2], model[3], key, to, model[1]).catch(e => say(e.message, to));
   else if (effort) {
     if (effort[2]) setAi({ effort: Object.keys(EFFORTS).find(k => EFFORTS[k] === effort[2]) }, key, to, !!effort[1]).catch(e => say(e.message, to));
     else say(`这个聊天现在是${EFFORTS[aiOf(key).effort]}。发“强度 高”来改，只改这个聊天就发“本聊天强度 高”。可选：${Object.values(EFFORTS).join('、')}。越高想得越细，也越慢越费额度。`, to);
@@ -1260,6 +1312,11 @@ function adminCommand(text, talk, to) {
 // ---------- 用哪个 AI ----------
 const ENGINES = { claude: 'Claude', workbuddy: 'WorkBuddy' };
 const apiOf = engine => state.apis.find(a => a.id === engine);
+// 主人给这个 AI 定的默认模型，没定就是空的，用它自己的；自定义的没有“自己的”，用第一个
+function defaultModel(engine) {
+  const model = state.defaults.find(d => d.engine === engine)?.model || '', api = apiOf(engine);
+  return api && !api.models.includes(model) ? api.models[0] : model;
+}
 const engines = () => [...Object.keys(ENGINES), ...state.apis.map(a => a.id)];
 const engineName = engine => ENGINES[engine] || apiOf(engine)?.name || '已删掉的模型';
 const MODEL_NAME = /^[^\s,，-][^\s,，]{0,99}$/;
@@ -1271,8 +1328,8 @@ const aiText = ({ engine, model, effort }) => `${engineName(engine)} · ${modelT
 // claude-opus-5-6 写成 Opus 5.6，别家的原样
 const niceModel = name => name.replace(/\[.*\]$/, '').replace(/^(?:.*\/)?claude-([a-z])([a-z]*)-(\d+)(?:[-.](\d{1,2}))?(?:-\d{8})?$/, (_, a, rest, big, small) => `${a.toUpperCase()}${rest} ${big}${small ? `.${small}` : ''}`);
 function modelText(engine, model) {
-  const full = engine === 'claude' && state.modelNames[model];
-  return model ? niceModel(full || model) : `默认模型${full ? `（${niceModel(full)}）` : ''}`;
+  const real = model || defaultModel(engine), name = niceModel((engine === 'claude' && state.modelNames[real]) || real);
+  return model ? name : `默认模型${name ? `（${name}）` : ''}`;
 }
 // 问命令行 opus 这类简称现在指哪个版本。它一启动就会报，报完就关掉，地址填的是假的，不联网也不花额度。命令行更新了才重新问
 const CLAUDE_MODELS = ['opus', 'sonnet', 'haiku', 'fable'];
@@ -1322,7 +1379,7 @@ async function listModels() {
 // 换之前先让它答一句，不能用就不换。Claude 默认的不试，保证总能换回来
 const tried = new Set(['claude ']);
 async function checkAi({ engine, model, effort }) {
-  model = model.trim() || apiOf(engine)?.models[0] || '';
+  model = model.trim() || (apiOf(engine) ? defaultModel(engine) : '');
   if (!engines().includes(engine) || !Object.hasOwn(EFFORTS, effort) || (model && !MODEL_NAME.test(model))) throw new Error('没有这个模型或思考强度');
   const level = apiOf(engine) ? effort : ''; // 别家的模型不一定认得强度，也要试
   const ai = { engine, model, effort }, id = `${engine} ${model}${level && ` ${level}`}`;
@@ -1336,9 +1393,17 @@ async function checkAi({ engine, model, effort }) {
   return ai;
 }
 
+// 刚发现用不了的，十分钟内先用别的，过后再试它
+const downs = new Map(); // “AI 模型” → 什么时候发现的
+const downKey = ({ engine, model }) => `${engine} ${model}`;
+const isDown = ai => Date.now() - (downs.get(downKey(ai)) || 0) < 10 * 60000;
+// 这个 AI 用不了时可以换的，都用默认模型
+const spares = ({ engine }) => engines().filter(e => e !== engine && (e === 'claude' ? CLAUDE : e === 'workbuddy' ? WORKBUDDY : true)).map(e => ({ engine: e, model: defaultModel(e), effort: '' }));
+
 // own：只改 key 这个聊天
 async function setAi(change, key, to, own) {
   const old = own ? aiOf(key) : state.ai, { engine, model, effort } = fillAi(change, old), next = await checkAi({ engine, model, effort });
+  downs.delete(downKey(next)); // 主人点名要用，就再试它
   if (own) state.chatAi = [...state.chatAi.filter(c => c.wxid !== key), { wxid: key, ...next }]; else state.ai = next;
   saveState();
   const kept = !own && state.chatAi.some(c => c.wxid === key) && `\n这个聊天单独选了 ${aiText(aiOf(key))}，不跟着变。发“本聊天模型 默认”就跟大家一样。`;
@@ -1346,20 +1411,26 @@ async function setAi(change, key, to, own) {
 }
 
 // “模型”列出来，“模型 3”或“模型 opus”换
-async function modelCommand(number, name, key, to, own) {
+async function modelCommand(number, name, key, to, how) {
   const list = await listModels();
   const choices = engines().flatMap(engine => list[engine].installed || engine === 'claude' ? [...(ENGINES[engine] ? [''] : []), ...list[engine].models].map(model => ({ engine, model })) : []);
   if (number || name) {
     name = name?.toLowerCase();
     const plain = s => s.toLowerCase().replace(/^claude|\s/g, ''); // “Opus 5.6”“opus5.6”都认
-    const pick = number ? choices[number - 1] : choices.find(c => name === (c.model || c.engine).toLowerCase()) || choices.find(c => c.model && plain(name) === plain(modelText(c.engine, c.model))) || choices.find(c => name === engineName(c.engine).toLowerCase()) || (name.startsWith('claude-') && { engine: 'claude', model: name });
+    const pick = number ? choices[number - 1] : choices.find(c => name === (c.model || c.engine).toLowerCase()) || choices.find(c => c.model && plain(name) === plain(modelText(c.engine, c.model))) || choices.find(c => name === engineName(c.engine).toLowerCase() && (!c.model || c.model === defaultModel(c.engine))) || (name.startsWith('claude-') && { engine: 'claude', model: name });
     if (!pick) throw new Error(name === 'workbuddy' ? NO_WORKBUDDY : '没有这个模型，发“模型”看列表。');
-    return setAi(pick, key, to, own);
+    if (how === '默认') {
+      await checkAi({ ...pick, effort: '' });
+      state.defaults = [...state.defaults.filter(d => d.engine !== pick.engine), ...(pick.model ? [pick] : [])];
+      saveState();
+      return say(`好，${engineName(pick.engine)} 的${modelText(pick.engine, '')}。\n现在用的：${aiText(aiOf(key))}`, to);
+    }
+    return setAi(pick, key, to, how === '本聊天');
   }
   const lines = engine => choices.flatMap((c, i) => c.engine === engine ? [`${i + 1}. ${modelText(engine, c.model)}${engine === 'claude' && c.model === 'fable' ? '（要另外买额度）' : ''}`] : []);
   say([`现在用的：${aiText(state.ai)}`, ...state.chatAi.map(c => `${c.wxid === key ? '这个聊天' : chatLabel(c.wxid)}单独用：${aiText(c)}`), '', '【Claude】', ...lines('claude'), '', '【WorkBuddy】', ...(list.workbuddy.installed ? ['花 WorkBuddy 的积分，聊的内容会发给腾讯和模型厂商。有的模型要付费会员。', ...lines('workbuddy')] : [NO_WORKBUDDY]),
     ...state.apis.flatMap(a => ['', `【${a.name}】`, '按用量付费，聊的内容会发给它的服务商。', ...lines(a.id)]), ...(state.apis.length ? [] : ['', '想接 DeepSeek、Kimi、Muse 这类，在电脑上的设置页“AI 模型”里加。']),
-    '', '发“模型 编号”来换，会先试一下，不能用就不换。发“强度 高”调思考强度。', '只想给这个聊天换，发“本聊天模型 编号”，“本聊天模型 默认”换回来。'].join('\n'), to);
+    '', '发“模型 编号”来换，会先试一下，不能用就不换。发“强度 高”调思考强度。', '发“默认模型 编号”，改那个 AI 的默认模型。', `正在用的 AI 用不了时：${state.autoSwitch ? '自动换另一个能用的，发“自动换 关”就只报错。' : '只报错。发“自动换 开”，就自动换另一个能用的。'}`, '只想给这个聊天换，发“本聊天模型 编号”，“本聊天模型 默认”换回来。'].join('\n'), to);
 }
 
 // ---------- 自定义模型 ----------
@@ -1372,7 +1443,7 @@ function dpapi(how, base64) {
 }
 function apiKey({ id, name, key }) {
   if (!keys.has(id)) {
-    try { keys.set(id, Buffer.from(dpapi('Unprotect', key), 'base64').toString()); } catch { throw new Error(`“${name}”的密钥解不开，在设置页里重新填一次`); }
+    try { keys.set(id, Buffer.from(dpapi('Unprotect', key), 'base64').toString()); } catch { throw Object.assign(new Error(`“${name}”的密钥解不开，在设置页里重新填一次`), { down: true }); }
   }
   return keys.get(id);
 }
@@ -1427,6 +1498,7 @@ function removeApi(id) {
   keys.delete(id);
   if (state.ai.engine === id) state.ai = { engine: 'claude', model: '', effort: '' };
   state.chatAi = state.chatAi.filter(c => c.engine !== id);
+  state.defaults = state.defaults.filter(d => d.engine !== id);
   for (const slot of Object.keys(state.sessions)) if (slot.startsWith(`${id}:`)) forget(slot);
   saveState();
 }
@@ -1473,6 +1545,8 @@ function usageText() {
 
 const SETTINGS_HELP = `每一项都能改，直接跟我说就行，例如：
 “换成 opus，强度高”“家人群单独用 haiku”
+“Claude 默认用 sonnet”“AI 用不了时自动换一个”
+“没有新进展也每 5 分钟报一次进度”
 “把表姐加成小号”“小号二不要了”“加上家人群”
 “让小号二也当管理员”“管理员的操作要先问我”
 “每个群一天最多回答 50 次”
@@ -1546,8 +1620,8 @@ function stepOf(name, input = {}) {
 // child.add(话) 把主人中途说的话插进去，它做完手头那一步就能看到；插不进去返回 false。WorkBuddy 收到会两边同时做，所以不给它用
 async function runAi({ engine, model, effort, api = apiOf(engine) }, args, cwd, prompt, started, onStep = () => {}) {
   const claude = engine !== 'workbuddy';
-  if (!api && !ENGINES[engine]) throw new Error('这个自定义模型已经删掉了，发“模型”换一个');
-  if (!(claude ? CLAUDE : WORKBUDDY)) throw new Error(claude ? NO_CLAUDE : NO_WORKBUDDY);
+  if (!api && !ENGINES[engine]) throw Object.assign(new Error('这个自定义模型已经删掉了，发“模型”换一个'), { down: true });
+  if (!(claude ? CLAUDE : WORKBUDDY)) throw Object.assign(new Error(claude ? NO_CLAUDE : NO_WORKBUDDY), { down: true });
   // 去掉 API key 等变量，保证用的是本机会员登录
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC|KPBOT)/i.test(k)));
   if (!claude) Object.assign(env, { CODEBUDDY_DEFER_TOOL_LOADING: '0', CODEBUDDY_DISABLE_AUTO_MEMORY: '1' }); // 不设第一个，它看不到微信工具
@@ -1560,7 +1634,10 @@ async function runAi({ engine, model, effort, api = apiOf(engine) }, args, cwd, 
   }
   args = [...(claude ? [] : [WORKBUDDY]), '-p', '--output-format', 'stream-json', '--verbose', ...(claude ? ['--input-format', 'stream-json', '--replay-user-messages'] : []), ...(model || engine === 'claude' ? ['--model', model || 'default'] : []), ...(effort ? ['--effort', effort] : []), ...args]; // 接着聊时不写模型，会沿用那条对话上次用的
   return new Promise((resolve, reject) => {
-    const fail = text => reject(Object.assign(new Error(explain(text, api)), { flaky: /reasoning effort value is not supported/.test(text) })); // WorkBuddy 的默认模型偶尔会这样，再试就好
+    const fail = text => reject(Object.assign(new Error(explain(text, api)), {
+      flaky: /reasoning effort value is not supported/.test(text),
+      down: !/No conversation found|too long|context (window|length)|maximum context|safeguards|usage policy|legal\/aup|content.?(filter|policy)/i.test(text) && !(/image/i.test(text) && /\b400\b/.test(text)), // 内容的问题，不是 AI 用不了。被安全检查拦下的也不换一家绕过去
+    })); // WorkBuddy 的默认模型偶尔会这样，再试就好
     const child = spawn(claude ? CLAUDE : process.execPath, args, { cwd, env, windowsHide: true });
     let r, real, out = '', err = '', wrote = 0, seen = 0, ending, refused; // wrote 写进去几句话，seen 它看到了几句
     const texts = [], usage = {};
@@ -1583,6 +1660,7 @@ async function runAi({ engine, model, effort, api = apiOf(engine) }, args, cwd, 
         const parts = Array.isArray(m.message?.content) ? m.message.content : [];
         if (m.type === 'user' && m.isReplay) seen++;
         if (api && m.subtype === 'api_retry' && [401, 402, 403, 404].includes(m.error_status)) { refused = `${m.error_status} ${m.error}`; kill(child); } // 密钥、余额、地址不对，重试也没用，不让主人干等几分钟
+        if (m.subtype === 'api_retry' && m.attempt >= 6 && state.autoSwitch && spares({ engine }).length) { refused = `${m.error_status || ''} ${m.error || '一直连不上'}`; kill(child); } // 有别的能换，就不等它试满十次
         if (m.type === 'assistant') for (const c of parts) if (c.type === 'tool_use') onStep({ ...stepOf(c.name, c.input), id: c.id });
         if (m.type === 'user') for (const c of parts) if (c.type === 'tool_result' && c.is_error) onStep({ bad: true, id: c.tool_use_id, raw: typeof c.content === 'string' ? c.content : (c.content || []).map(p => p.text || '').join('\n') });
         if (m.type !== 'result') continue;
@@ -1595,7 +1673,7 @@ async function runAi({ engine, model, effort, api = apiOf(engine) }, args, cwd, 
       }
     });
     child.stderr.setEncoding('utf8').on('data', d => err += d);
-    child.on('error', reject);
+    child.on('error', e => reject(Object.assign(e, { down: true })));
     child.on('close', () => {
       clearTimeout(ending);
       gates.delete(gate);
@@ -1603,7 +1681,8 @@ async function runAi({ engine, model, effort, api = apiOf(engine) }, args, cwd, 
       if (refused) return fail(refused);
       if (!r) return fail(err.replace(/^\[claude-code:.*$/gm, '').trim() || out || '等太久了，没有回答');
       if (r.is_error) return fail([r.result || r.subtype, ...(r.errors || [])].join('\n'));
-      resolve({ id: r.session_id, text: texts.join('\n\n'), usage, model: (engine === 'claude' && real) || model || real });
+      const worth = texts.filter(t => !t.includes(NO_REPLY)); // 中途又插了话的会有几段，只有没什么要说的那段才不发
+      resolve({ id: r.session_id, text: (worth.length ? worth : texts).join('\n\n'), usage, model: (engine === 'claude' && real) || model || real });
     });
     if (claude) write(prompt); else child.stdin.end(prompt);
   });
@@ -1691,7 +1770,7 @@ async function askAi(talk, prompt) {
 // ---------- 处理主人的消息 ----------
 // 每条对话 { key 聊天 id, mcp 它的微信工具地址, queue 排队的事, timer 正等着看还有没有接着发的（见 gather）, task 正在处理的那件, child 正在跑的 AI 进程, waiting 忙着时发来、等着分辨的那几句, reviewing 正在分辨, helper 做分辨的 AI 进程,
 //   at 手头这件在哪条对话里做 { ai, slot, id 对话 id, dir 文件夹, fork 要从 id 分出一条新的 }, away 在后台做：被切走了，或是同时另做的（main 是从哪条分出来的）, aside 同时另做、做完了还没告诉它的, name 切走时起的名字, back 从这儿切走的上一条 }
-// 每件事 { from, ask 群里提问的那条（见 sayAnswer）, at 群里还 @ 了谁, time 什么时候发的, self 是大号在别人的聊天里发的, usage 这次用了多少 token, id 见“步骤日志”, start 几点开始做的, steps 做过的每一步（见 stepOf）, job 是哪个定时, added 这次定的定时, follow 是接着上一句说的、没有再叫, text 说的话, files 附带的图片和文件消息, msg 是主人的哪条消息（见 quoting）, count 是几条合起来的, since 第一条什么时候来的, quick 是已经回过话了, beside 是和哪件事同时做的, acted 已经动过手, sent 已经交给 AI 了, more 交给它之前又说的, extra 后来又说过的话, again 停下手头这步重来时要说的话, reply 结果发到哪, priv 审批和报错这些只该主人看到的发到哪 }，from 是在群里发起时注明的来处
+// 每件事 { key 哪个聊天, from, ask 群里提问的那条（见 sayAnswer）, at 群里还 @ 了谁, time 什么时候发的, self 是大号在别人的聊天里发的, usage 这次用了多少 token, id 见“步骤日志”, start 几点开始做的, steps 做过的每一步（见 stepOf）, job 是哪个定时, added 这次定的定时, follow 是接着上一句说的、没有再叫, text 说的话, files 附带的图片和文件消息, msg 是主人的哪条消息（见 quoting）, count 是几条合起来的, since 第一条什么时候来的, quick 是已经回过话了, beside 是和哪件事同时做的, acted 已经动过手, sent 已经交给 AI 了, more 交给它之前又说的, extra 后来又说过的话, again 停下手头这步重来时要说的话, reply 结果发到哪, priv 审批和报错这些只该主人看到的发到哪 }，from 是在群里发起时注明的来处
 const talks = new Map();
 const newTalk = key => ({ key, mcp: `/${crypto.randomBytes(16).toString('hex')}`, queue: [], task: null, child: null, waiting: [], aside: [] });
 function talkOf(key) {
@@ -1727,13 +1806,16 @@ function wrapped(text, model = '默认模型', effort = '') {
 }
 
 const NO_REPLY = '[不用回]';
-async function buildPrompt({ from, self, reply, follow, beside, at, time, text, files, job }) {
+async function buildPrompt(next) {
+  const { from, self, reply, follow, beside, at, time, text, files, job } = next;
   const lines = [];
   for (const m of files) {
     const what = m.from ? `引用了${m.from}的${KINDS[m.kind]}` : KINDS[m.kind];
     try { lines.push(`- ${what}：${await readMessage(m)}`); } catch (e) {
       log(`收文件失败：${e.message}`, 'error');
-      lines.push(`- ${what}：没取到，${e.message}`);
+      const later = m.kind === 'file' && tag(m.raw_xml, 'totallen');
+      if (later) awaitDownload(m, next);
+      lines.push(`- ${what}${m.kind === 'file' ? `《${tag(m.raw_xml, 'title') || m.text || ''}》` : ''}：没取到，${e.message}${later ? '。半小时内下载好，程序会自动交给你，不用反复去查' : ''}`);
     }
   }
   return [
@@ -1781,6 +1863,14 @@ function progressText(task, from = 0) {
 const howToAsk = ({ from, self }) => `${!from ? '' : self ? `${state.anywhere.prefix} ` : state.trigger.prefix ? `${state.trigger.prefix} ` : '@我 '}进度`;
 const overLimit = key => limitOf(key) && usedToday(key) >= limitOf(key);
 
+// 这个聊天用这个 AI 时，在哪条对话、哪个文件夹里做
+function whereAt(key, ai) {
+  const slot = slotOf(key, ai.engine);
+  return { ai: { ...ai, model: ai.model || defaultModel(ai.engine) }, slot, id: state.sessions[slot], dir: isAdmin(key) && state.adminDirs[slot] || state.workDir };
+}
+// 换了 AI 接着做，它看不到原来那条对话，把用得上的告诉它
+const handOver = (task, from) => `（${engineName(from.engine)} 现在用不了，由你接着答。${task.steps.length ? `它已经做了这些，先看看做到哪了再接着做，做过的别重复，尤其是已经发出去的消息和文件：\n${task.steps.map(s => `- ${s.say}${s.bad ? '（没做成）' : ''}${s.raw ? `：${s.raw.slice(0, 300)}` : ''}`).join('\n')}\n` : ''}${task.extra?.length ? `我中途又说过：\n${task.extra.join('\n')}\n` : ''}这个聊天最近说的，“助手”就是你：\n${talkLines(task.reply)}）`;
+
 const work = talk => quoting.run(null, () => doWork(talk));
 async function doWork(talk) {
   if (talk.task || talk.timer) return;
@@ -1788,10 +1878,7 @@ async function doWork(talk) {
   while (talk.task = talk.queue.shift()) {
     const { task } = talk;
     quoting.enterWith(task.msg);
-    if (!talk.away) {
-      const slot = slotOf(talk.key);
-      talk.at = { ai: aiOf(talk.key), slot, id: state.sessions[slot], dir: isAdmin(talk.key) && state.adminDirs[slot] || state.workDir };
-    }
+    if (!talk.away) talk.at = whereAt(talk.key, aiOf(talk.key));
     const { reply, priv } = task;
     if (overLimit(talk.key)) {
       if (!task.follow) say(`今天的 ${limitOf(talk.key)} 次用完了，明天再来。急用的话，让管理员把上限调高。`, priv);
@@ -1801,9 +1888,10 @@ async function doWork(talk) {
     Object.assign(task, { id: run.id, start, steps: [], chat: run.chat });
     const head = task.text.replace(/\s+/g, ' ').trim();
     trace(task, `${task.job ? '定时到点' : '收到'}：${brief50(task.job ? task.job.text : head) || `[${task.files.map(m => KINDS[m.kind]).join('、')}]`}`);
-    // 列好计划马上发；以后有新进展才说：计划往前走了，最多每分钟一条，还在同一步的，3 分钟一条。没列计划的，20 秒没答完先说一次
+    // 列好计划马上发；以后有更新才说，最多每分钟一条，没更新的照 idleReport 的设置。没列计划的，20 秒没答完、已经动手了就先说一次
     // 定时的不说，不一定是对它说的要等列了计划才说，正等着主人同意时也不说
     let told = '', last = start;
+    const maybe = task.follow || maybeNotForUs(task);
     const stage = () => JSON.stringify(task.plan || task.steps.length);
     const tell = hint => {
       say(awayTag(task) + progressText(task, Math.max(0, (task.told || 0) - 1)) + hint, reply); // 上次正在做的那步，这次算做完了
@@ -1813,13 +1901,14 @@ async function doWork(talk) {
     const hint = `\n\n随时发“${howToAsk(task)}”看做到哪了。`;
     task.showPlan = () => { if (!task.job) tell(hint); };
     const report = setInterval(() => {
-      if (task.job || (task.follow && !task.plan) || approvals.some(a => a.task === task) || task.plan?.steps.every(s => s.status === 'completed')) return;
+      if (task.job || (maybe && !task.plan) || approvals.some(a => a.task === task) || task.plan?.steps.every(s => s.status === 'completed')) return;
       const waited = Date.now() - last;
-      if (!told) { if (waited >= 20000 && !task.quick && !task.held) tell(hint); }
-      else if (stage() !== told ? waited >= 60000 : waited >= 180000 && task.steps.length > task.told) tell('');
+      if (!told) { if (waited >= 20000 && !task.quick && !task.held && task.steps.length) tell(hint); }
+      else if (stage() !== told ? waited >= 60000 : state.idleReport && waited >= state.idleReport * 60000) tell('');
     }, 3000);
     try {
-      const prompt = [...talk.away ? [] : talk.aside.splice(0).map(t => `（你忙的时候，另一个你替我做了这件：\n${t}）`), await buildPrompt(task)].join('\n');
+      const main = talk.at, asides = talk.away ? [] : talk.aside, base = [await buildPrompt(task), talkNote(task)].filter(Boolean).join('\n');
+      let prompt;
       const ask = tries => askAi(talk, prompt).catch(e => {
         if (e.flaky && !task.acted && tries > 1) return ask(tries - 1); // 已经动手做过事的不重来，免得做两遍
         if (!e.message.includes('No conversation found')) throw e;
@@ -1829,7 +1918,28 @@ async function doWork(talk) {
         if (!fork) say(awayTag(task) + '之前的对话记录找不到了，已开始新对话。', priv);
         return ask(tries);
       });
-      let answer = await ask(3);
+      // 先用选定的，它用不了就依次换别的，都不行才报错
+      const line = [main, ...state.autoSwitch ? spares(main.ai).map(ai => talk.away ? { ...whereAt(talk.key, ai), id: undefined } : whereAt(talk.key, ai)) : []].sort((a, b) => isDown(a.ai) - isDown(b.ai));
+      const failed = [];
+      let answer;
+      for (const [i, at] of line.entries()) {
+        talk.at = at;
+        run.ai = aiText(at.ai);
+        prompt = at === main ? [...asides.map(t => `（你没在的时候，另一个你替我做了这件：\n${t}）`), base].join('\n') : `${base}\n${handOver(task, main.ai)}`;
+        try {
+          answer = await ask(3);
+          downs.delete(downKey(at.ai));
+          break;
+        } catch (e) {
+          if (!e.down) throw e;
+          if (line.length > 1) downs.set(downKey(at.ai), Date.now());
+          failed.push(`${engineName(at.ai.engine)}：${e.message}`);
+          if (!line[i + 1]) throw failed.length > 1 ? new Error(`${failed.length} 个 AI 都用不了\n${failed.join('\n')}`) : e;
+          trace(task, `${engineName(at.ai.engine)} 用不了，换 ${aiText(line[i + 1].ai)}`, e.message);
+          if (!maybe) say(`${awayTag(task)}${engineName(at.ai.engine)} 现在用不了：${e.message}\n先换 ${aiText(line[i + 1].ai)} 来答，过十分钟再试它。`, priv);
+        }
+      }
+      if (talk.at === main) talk.aside = talk.aside.filter(t => !asides.includes(t)); // 已经告诉它了
       while (answer === null && task.again) { // 主人改了方向，停下的那步带着新要求接着做
         const again = task.again;
         Object.assign(task, { again: '', more: null });
@@ -1839,8 +1949,8 @@ async function doWork(talk) {
       const repeated = task.added && /^(好的?[，,。])?(已经?|都)?[定设排置]好/.test(answer) && answer.split(/[。！\n]+/).every(t => !t.trim() || /[定设排置]好|定时|提醒|到点|下一?次/.test(t)); // 每一句都只是在说定时，和确认重复，不发
       if (following.has(`${reply} ${task.sender}`)) keepTalking(reply, task.sender); // 从回答完开始算时间，中途发了“结束”的不算
       if (answer === null) { run.end = 'stop'; say(`${awayTag(task)}已停止。`, priv); trace(task, '主人叫停了'); }
-      else if (repeated || ((task.follow || task.job?.every || task.added) && answer.includes(NO_REPLY))) { if (task.follow) log('群里这句不是对它说的，没回'); trace(task, '做完了，没什么要说的'); }
-      else { const text = plainText(answer); sayAnswer(awayTag(task) + wrapped(text, task.model, task.effort), task); trace(task, `做完了，回答：${brief50(text)}`); if (talk.main) talk.main.aside = [...talk.main.aside, `我说：${task.text.slice(0, 500)}\n你答：${text.slice(0, 1000)}`].slice(-5); }
+      else if (repeated || answer.includes(NO_REPLY)) { if (!task.job && !task.added) log('这句不是对它说的，没回'); trace(task, '做完了，没什么要说的'); }
+      else { const text = plainText(answer); sayAnswer(awayTag(task) + wrapped(text, task.model, task.effort), task); trace(task, `做完了，回答：${brief50(text)}`); const other = talk.main || (talk.at !== main && !talk.away && talk); if (other) other.aside = [...other.aside, `我说：${task.text.slice(0, 500)}\n你答：${text.slice(0, 1000)}`].slice(-5); }
     } catch (e) {
       Object.assign(run, { end: 'fail', error: e.message.slice(0, 200) });
       trace(task, '出错了', e.message);
@@ -1871,10 +1981,11 @@ function gather(talk, next) {
   talk.timer = setTimeout(() => begin(talk), Math.max(0, Math.min(GATHER, talk.queue.at(-1).since + GATHER_MAX - Date.now())));
 }
 
-// 正忙着时发来的，每条都用便宜的小模型看一眼跟哪件事有关：有关的马上插进去，方向变了就停下重来，另一件事同时另做，随口说的当场回答
+// 正忙着时发来的，每条都用便宜的小模型看一眼该怎么办、要不要回、回什么：有关的马上插进去，方向变了就停下重来，另一件事同时另做，跟手头无关的闲话不打扰它。程序不替它说固定的话
 async function judge(doing, batch) {
-  const talk = doing[0], ai = aiOf(talk.key), claude = ai.engine !== 'workbuddy';
-  const prompt = `你在微信里替一个 AI 助手接话。助手正忙着，主人又发来 ${batch.length} 条消息，你来分辨每一条该怎么处理。
+  const talk = doing[0], { ai } = talk.at, claude = ai.engine !== 'workbuddy';
+  const canSkip = batch.some(n => n.follow || maybeNotForUs(n)), hands = batch.map(n => maybeNotForUs(n) && afterHand(n.msg?.id)), note = batch.some(maybeNotForUs) ? '\n这个聊天里有三方：发消息来的主人、助手，还有“大号（人亲手发的）”。大号是另一个真人，在用同一个号跟主人聊天，不是助手。大号问了话或说了事，主人接着答的、解释的，都是说给大号听的，助手没资格接。' : '';
+  const prompt = `你在微信里替一个 AI 助手接话。助手正忙着，主人又发来 ${batch.length} 条消息，你来判断每一条是什么意思、该怎么处理、要不要回他。
 
 助手正在做的事：
 ${doing.map((t, i) => {
@@ -1883,94 +1994,98 @@ ${doing.map((t, i) => {
 ${progressText({ ...t.task, from: batch[0].from })}${asking ? `\n它想做下面这步，正等主人同意：\n${asking.text.slice(0, 500)}` : ''}`;
   }).join('\n\n')}
 
+这个聊天最近说的：
+${talkLines(batch[0].reply) || '（没有）'}${note}
+
 主人新发来的，按先后：
-${batch.map(({ text, files, follow }, i) => `${i + 1}. “${text.slice(0, 2000)}”${files.length ? `（附带了${files.map(m => KINDS[m.kind]).join('、')}）` : ''}${follow ? '（群里发的，没有专门叫助手，可能是跟别人说的）' : ''}`).join('\n')}
+${batch.map(({ text, files, follow }, i) => `${i + 1}. “${text.slice(0, 2000)}”${files.length ? `（附带了${files.map(m => KINDS[m.kind]).join('、')}）` : ''}${follow ? '（群里发的，没有专门叫助手，可能是跟别人说的）' : ''}${hands[i] ? `（紧接在大号亲手说的“${hands[i]}”后面）` : ''}`).join('\n')}
 现在是 ${new Date().toLocaleString('zh-CN', { dateStyle: 'full', timeStyle: 'short' })}。
 
-只回复一个 JSON 数组，每条消息一项，顺序不变，前后不要有别的字：
-{"kind":"adjust","of":1}　跟第 of 件正在做的事有关：提要求、补充、纠正，或要等它做完才能接着做的下一步
-{"kind":"redo","of":1}　第 of 件正在做的这一步白做了，要马上停下：主人说弄错了、换个对象、不用做这个了改做别的
-{"kind":"new"}　完全不相干的另一件事，可以同时做，不用等也不会碰到同一批文件
-{"kind":"chat","text":"你的回答"}　闲聊，问正在做的事情况怎样，或者不用查就答得出来的问题。text 是直接说给主人听的话，简体中文，简短，不知道的不要编，不要替助手答应什么
-{"kind":"same"}　接着上一条说的，和上一条一起处理${batch.some(n => n.follow) ? '\n{"kind":"skip"}　明显是说给群里别人听的' : ''}
-正等主人同意的那件，只有说的是这一步该怎么做才算 adjust，另外要做的事选 new。其他的拿不准就选 adjust。${personaStyle(state.personas[talk.key])}`;
+只回复一个 JSON 数组，每条消息一项，顺序不变，前后不要有别的字。每项是 {${canSkip ? '"for":"助手或别人",' : ''}"kind":"…","of":1,"text":"…"}：
+${canSkip ? 'for 先判断这句是对谁说的。要助手做什么、改什么，或者问助手做到哪了，是“助手”。把它放回聊天里读，能当成对大号或群友上一句的回答、解释、闲聊，就是“别人”：kind 选 skip，text 留空，哪怕内容跟正在做的事沾边也不插嘴\n' : ''}kind 选一个：
+adjust　要交给助手看的：对第 of 件正在做的事提要求、补充、纠正，或要等它做完才能接着做的下一步
+redo　第 of 件正在做的这一步白做了，要马上停下：主人说弄错了、换个对象、不用做这个了改做别的
+new　完全不相干的另一件事，不会碰到同一批文件。${fullHands(talk) ? '现在腾不出手，会排在手头的后面做' : '会同时另做，不耽误手头的'}
+chat　不用惊动助手的：闲聊、感叹、问正在做的事情况怎样，或者不用查就答得出来的问题
+same　接着上一条说的，和上一条一起处理${canSkip ? '\nskip　明显是跟别人说的，不是在跟助手说' : ''}
+text 是替助手回主人的话，用简体中文，像平时聊天那样接他这句话，简短。每次都照他说的内容来回，别套“好，按你说的调整”这类话；他提的要求，让他知道看懂了什么就行，别说已经做好了。不知道的不要编，不要替助手答应做不到的事。没必要回的就留空字符串。
+正等主人同意的那件，只有说的是这一步该怎么做才算 adjust（那一步会先作罢，照新说的来），另外要做的事选 new。拿不准是什么意思的选 adjust，助手会自己看。${personaStyle(state.personas[talk.key])}`;
   let timer;
   const r = await runAi(ai.engine === 'claude' ? { engine: 'claude', model: 'haiku' } : { ...ai, effort: '' }, ['--tools', claude ? '' : 'Read', '--strict-mcp-config', '--no-session-persistence'], state.workDir, prompt,
     child => { talk.helper = child; timer = setTimeout(() => kill(child), 40000); }).finally(() => { clearTimeout(timer); talk.helper = null; });
   const list = JSON.parse(r.text.match(/\[[^]*\]/)?.[0] || '[]');
   const got = batch.map((next, i) => {
-    const { kind, of = 1, text = '' } = list[i] || {};
-    if (kind === 'chat' && text.trim() && !next.files.length) return { kind, text: text.trim() };
-    if (kind === 'new' || kind === 'redo' || (kind === 'same' && i) || (kind === 'skip' && next.follow)) return { kind, on: doing[of - 1] || talk };
-    return { kind: 'adjust', on: doing[of - 1] || talk };
+    const { for: who, kind, of, text } = list[i] || {}, on = doing[of - 1] || talk, words = plainText(String(text ?? ''));
+    if ((kind === 'skip' || who === '别人') && (next.follow || maybeNotForUs(next))) return { kind: 'skip' };
+    if (kind === 'chat' && !next.files.length) return { kind, text: words };
+    if (kind === 'same' && i) return { kind };
+    return { kind: kind === 'new' || kind === 'redo' ? kind : 'adjust', on, text: words };
   });
   return { got: got.map((g, i) => { for (; g.kind === 'same'; g = got[i]) i--; return g; }), usage: r.usage, model: r.model };
 }
 async function interject(talk, batch) {
   if (!talk.task || overLimit(talk.key)) { talk.queue.push(...mergeAll(batch)); return; }
   const doing = [talk, ...awayOf(talk.key).filter(t => t !== talk)], tasks = new Map(doing.map(t => [t, t.task]));
-  const { got, usage, model } = await judge(doing, batch).catch(e => { log(`没分辨出中途的话，都当成跟手头的有关：${e.message}`, 'warn'); return { got: batch.map(() => ({ kind: 'adjust', on: talk })) }; });
-  if (got.some(g => g.kind === 'chat')) countUsage(slotOf(talk.key), usage);
-  const groups = new Map(); // 同一种处理的放一起
+  const { got, usage, model } = await judge(doing, batch).catch(e => { log(`没分辨出中途的话，都直接交给它看：${e.message}`, 'warn'); return { got: batch.map(() => ({ kind: 'adjust', on: talk })) }; });
+  if (got.some(g => g.kind === 'chat' && g.text)) countUsage(talk.at.slot, usage);
+  const groups = new Map(), said = new Map(); // groups 同一种处理的放一起，said 每句回话 → 回的是哪几条
   batch.forEach((next, i) => {
     if (next.dropped) return; // 分辨的时候主人发了“停止”
     let g = got[i];
-    if (g.on && next.sender !== tasks.get(g.on).sender && approvals.some(a => a.task === tasks.get(g.on))) g = { kind: 'new' }; // 那步正等别的小号同意，这个人说的不算
+    if (['adjust', 'redo'].includes(g.kind) && next.sender !== tasks.get(g.on).sender && approvals.some(a => a.task === tasks.get(g.on))) g = { kind: 'new' }; // 那步正等别的小号同意，这个人说的不算
     const { kind, on = talk } = g;
-    trace(tasks.get(on), `中途收到：${brief50(next.text) || '图片或文件'}（${{ adjust: '按这个调整', redo: '停下手头这步，按这个重来', chat: '当场回答', skip: '是跟别人说的，不管' }[kind] || '另一件事，同时做'}）`);
+    trace(tasks.get(on), `中途收到：${brief50(next.text) || '图片或文件'}（${{ adjust: '交给它看', redo: '停下手头这步，按这个重来', chat: g.text ? '当场回答' : '不用回', skip: '是跟别人说的，不管' }[kind] || '另一件事'}）`);
+    if (g.text) said.set(g, [...said.get(g) || [], next]);
     const id = kind === 'adjust' || kind === 'redo' ? on : g;
-    if (!groups.has(id)) groups.set(id, { ...g, list: [] });
+    if (!groups.has(id)) groups.set(id, { kind, on, list: [] });
     groups.get(id).list.push(next);
     if (kind === 'redo') groups.get(id).kind = kind;
   });
-  const said = []; // 都合成一条回，几句的话写明回的是哪句
-  for (const { kind, on, text, list } of groups.values()) {
-    const answer = kind === 'chat' ? plainText(text) : kind === 'new' ? beside(talk, list) : kind === 'skip' ? '' : await adjust(on, tasks.get(on), list, kind === 'redo');
-    if (answer) said.push({ kind, answer, list });
+  for (const { kind, on, list } of groups.values()) {
+    if (kind === 'new') beside(talk, list);
+    if (kind !== 'adjust' && kind !== 'redo') continue;
+    const mine = [...said.keys()].filter(g => g.on === on && g.kind !== 'new');
+    if (!await adjust(on, tasks.get(on), list, kind === 'redo', mine.map(g => g.text).join('\n'))) for (const g of mine) said.delete(g);
   }
-  if (!said.length) return;
-  const last = batch.findLast(next => said.some(s => s.list.includes(next)));
-  const text = said.length === 1 ? said[0].answer : said.map(s => `${s.list.map(next => `「${shortName(next.text || '图片或文件')}」`).join('')}\n${s.answer}`).join('\n\n');
-  quoting.run(last.msg, () => said.some(s => s.kind === 'chat') ? sayAnswer(wrapped(text, model), last) : say(text, last.reply));
+  if (!said.size) return;
+  const last = batch.findLast(next => [...said.values()].some(list => list.includes(next)));
+  const words = g => (g.on && g.kind !== 'new' ? awayTag(tasks.get(g.on)) : '') + g.text;
+  const text = said.size === 1 ? words([...said.keys()][0]) : [...said].map(([g, list]) => `${list.map(next => `「${shortName(next.text || '图片或文件')}」`).join('')}\n${words(g)}`).join('\n\n'); // 几句的话写明回的是哪句
+  quoting.run(last.msg, () => sayAnswer(wrapped(text, model), last));
 }
-// 把主人后来说的话交给正在做的那件，返回要回主人的话
-async function adjust(talk, task, list, redo) {
-  const tell = text => awayTag(task) + text;
-  const text = (await Promise.all(list.map(next => buildPrompt({ ...next, follow: false })))).join('\n\n');
-  if (talk.task !== task) { talk.queue.push(...mergeAll(list)); work(talk); return ''; } // 刚好做完了，接着做这几句
+// 把主人后来说的话交给正在做的那件，told 是已经替它回了什么。它刚好做完了就返回 false，接着单独做这几句
+async function adjust(talk, task, list, redo, told) {
+  const text = [...await Promise.all(list.map(next => buildPrompt({ ...next, follow: false }))), told && `（这句已经替你回了：“${told}”，不用再回一遍）`].filter(Boolean).join('\n\n');
+  if (talk.task !== task) { talk.queue.push(...mergeAll(list)); work(talk); return false; }
   (task.extra ||= []).push(...list.map(n => n.text).filter(Boolean));
   const [asking, ...others] = approvals.filter(a => a.task === task);
   if (asking) { // 正等着同意时说了别的，就当这一步先不同意，把话带给它
     for (const item of others) item.finish(false);
     asking.finish(false, `主人没点同意，说了下面这些。跟这一步有关就照着改，没关系就再申请一次这一步，他说的也要做：\n${text}`);
-    return tell('好，刚才要你同意的那步先不做，按你说的来。');
+    return true;
   }
-  const more = `（我又发来的，马上看：跟手头这件有关就照着调整，已经做好的不用重来；没关系就做完手头的接着做它）\n${text}`;
-  if (!task.sent) { (task.more ||= []).push(more); return tell('好，跟刚才说的一起算上。'); }
+  const more = `（我中途又发来的，马上看，是什么意思你自己判断：对手头这件的要求就照着调整，已经做好的不用重来；另一件事就做完手头的接着做；只是随口一说或跟别人说的，就接着做手头的）\n${text}`;
+  if (!task.sent) { (task.more ||= []).push(more); return true; }
   if (redo && talk.child) {
     talk.at.id = sessionOf(talk);
     talk.at.fork = false;
     task.again = `（刚才那一步我让你停下了，没做完。你在做的是：“${task.text.slice(0, 1000)}”。按我新说的来，已经做好、还用得上的接着用）\n${text}`;
     talk.child.stopped = true;
     kill(talk.child);
-    return tell('好，手头这步先停下，马上按你说的改。');
+    return true;
   }
-  if (talk.child?.add(more)) return tell('好，按你说的调整，接着做。');
-  talk.queue.unshift(list.reduce(mergeTwo)); // 插不进去的，做完手头的马上改
-  return tell('好，做完手头这一步就按你说的改。');
+  if (!talk.child?.add(more)) talk.queue.unshift(list.reduce(mergeTwo)); // 插不进去的，做完手头的马上改
+  return true;
 }
-// 不相干的事另开一路同时做：从现在的对话分出一条来，前面聊过的都知道。做完的结果下次说话时告诉原来那条。返回要回主人的话
+// 不相干的事另开一路同时做：从现在的对话分出一条来，前面聊过的都知道。做完的结果下次说话时告诉原来那条。腾不出手就排队
 const BESIDE = 2; // 最多同时另做几件
+const fullHands = talk => talk.at.ai.engine === 'workbuddy' || awayOf(talk.key).filter(t => t.main).length >= BESIDE;
 function beside(talk, list) {
-  const next = list.reduce(mergeTwo), name = shortName(next.text || '看你发的文件');
-  if (talk.at.ai.engine === 'workbuddy' || awayOf(talk.key).filter(t => t.main).length >= BESIDE) {
-    talk.queue.push(next);
-    return next.follow ? '' : `看到了，这是另一件事。${talk.at.ai.engine === 'workbuddy' ? '' : '现在同时在做的够多了，'}做完手头的就做“${name}”。`;
-  }
+  const next = list.reduce(mergeTwo);
+  if (fullHands(talk)) { talk.queue.push(next); return; }
   const id = sessionOf(talk);
   next.beside = talk.task?.text.slice(0, 200);
-  work({ ...newTalk(talk.key), queue: [Object.assign(next, { quick: true })], away: true, name, main: talk, at: { ...talk.at, id, fork: !!id } });
-  return next.follow ? '' : `看到了，这是另一件事，我同时做“${name}”，手头的不耽误。`;
+  work({ ...newTalk(talk.key), queue: [Object.assign(next, { quick: true })], away: true, name: shortName(next.text || '看你发的文件'), main: talk, at: { ...talk.at, id, fork: !!id } });
 }
 async function review(talk) {
   if (talk.reviewing) return;
@@ -2104,6 +2219,8 @@ ${prefix} 你要说的
 强度 高　调思考强度
 本聊天模型 3　只给这个聊天换
 本聊天模型 默认　跟大家一样
+默认模型 3　把第 3 个定为那个 AI 的默认
+自动换 开　AI 用不了时自动换另一个能用的
 
 ▎技能和快捷指令
 技能　看这台电脑上有哪些技能
@@ -2168,6 +2285,7 @@ function handleOwner(text, ctx) {
   if (guide) return say(guideText(key, guide[1]), to);
   if (text === '停止') { // 在私聊里发，连同自己在群里发起的一起停
     takeFiles(ctx);
+    dropDownloads(d => d.key === key);
     if (talk.timer) { // 还没动手
       clearTimeout(talk.timer);
       Object.assign(talk, { timer: null, queue: [] });
@@ -2213,7 +2331,11 @@ function handleOwner(text, ctx) {
   text = expandShortcut(text);
   const files = [...takeFiles(ctx), ...(quote ? [quote] : [])];
   if (!text && !files.length) return;
-  const next = { from, ask, at, self, follow, sender: from && !self && ctx.sender, time: new Date(), text, files, reply, priv, msg: quoting.getStore() };
+  hand({ key, from, ask, at, self, follow, sender: from && !self && ctx.sender, time: new Date(), text, files, reply, priv, msg: quoting.getStore() });
+}
+// 把一句话派下去：闲着就等一小会儿再动手，忙着就先分辨
+function hand(next) {
+  const talk = talkOf(next.key);
   if (talk.timer && !canMerge(talk.queue.at(-1), next)) begin(talk);
   if (!talk.task && !talk.waiting.length) return gather(talk, next);
   talk.waiting.push(next);
@@ -2347,7 +2469,7 @@ function checkDir(dir, what) {
 }
 
 // 检查要保存的设置，返回整理好的一份，还不生效
-async function checkSettings({ acc, alts, groups, trigger, wrap, groupReply = state.groupReply, archive = state.archive, shortcuts = state.shortcuts, follow = state.follow, anywhere = state.anywhere, chatAi = state.chatAi, limits = state.limits, alerts = state.alerts, skills = state.skills, workDir, memory, admins, adminDirect, ai }) {
+async function checkSettings({ acc, alts, groups, trigger, wrap, groupReply = state.groupReply, archive = state.archive, shortcuts = state.shortcuts, follow = state.follow, idleReport = state.idleReport, anywhere = state.anywhere, chatAi = state.chatAi, defaults = state.defaults, autoSwitch = state.autoSwitch, limits = state.limits, alerts = state.alerts, skills = state.skills, workDir, memory, admins, adminDirect, ai }) {
   trigger = { prefix: trigger.prefix.trim(), at: !!trigger.at };
   if (!trigger.prefix && !trigger.at) throw new Error('群里的触发方式至少留一种：填一个前缀，或勾上“@大号”');
   if (!Number.isInteger(archive.days) || archive.days < 0 || archive.days > 3650) throw new Error('群聊记录留几天要填 0 到 3650 的整数，0 是一直留');
@@ -2355,6 +2477,7 @@ async function checkSettings({ acc, alts, groups, trigger, wrap, groupReply = st
   if (workDir !== state.workDir) workDir = checkDir(workDir, '会话文件夹');
   memory = { on: !!memory.on, dir: memory.on && !(state.memory.on && memory.dir === state.memory.dir) ? checkDir(memory.dir, '记忆文件夹') : memory.dir };
   if (!Number.isInteger(follow) || follow < 0 || follow > 60) throw new Error('连续对话的分钟数要填 0 到 60 的整数，0 是关');
+  if (!Number.isInteger(idleReport) || idleReport < 0 || idleReport > 60) throw new Error('没更新时隔几分钟报一次进度，要填 0 到 60 的整数，0 是不报');
   anywhere = { private: !!anywhere.private, groups: !!anywhere.groups, prefix: anywhere.prefix.trim() };
   if ((anywhere.private || anywhere.groups) && !anywhere.prefix) throw new Error('用大号在别的聊天里发指令，要定一个暗号');
   if ([limits.alt, limits.group].some(n => !Number.isInteger(n) || n < 0 || n > 10000)) throw new Error('每天最多回答几次要填 0 到 10000 的整数，0 是不限');
@@ -2384,20 +2507,24 @@ async function checkSettings({ acc, alts, groups, trigger, wrap, groupReply = st
   if (workDir !== state.workDir && [...talks.values()].some(t => t.task && !isAdmin(t.key))) throw new Error('Claude 正在处理任务，等它做完再换会话文件夹');
   const own = []; // 单独选了模型的聊天，已经取消的小号和群去掉
   ai = await checkAi(ai);
+  defaults = defaults.filter(d => d.model && engines().includes(d.engine));
+  for (const d of defaults) if (defaultModel(d.engine) !== d.model) await checkAi({ ...d, effort: '' });
   for (const c of chatAi) if (c.wxid === CHAT || isMe(c.wxid) || [...chosen, ...chosenGroups].some(x => x.wxid === c.wxid)) own.push({ wxid: c.wxid, ...await checkAi(c) });
-  return { acc, alts: chosen, groups: chosenGroups, trigger, wrap: { prefix: wrap.prefix, suffix: wrap.suffix }, groupReply: { quote: !!groupReply.quote, at: !!groupReply.at }, archive: { on: !!archive.on, days: archive.days }, shortcuts, follow, anywhere, workDir, memory, admins, adminDirect: !!adminDirect, limits: { alt: limits.alt, group: limits.group }, alerts, skills: !!skills, chatAi: own, ai };
+  return { acc, alts: chosen, groups: chosenGroups, trigger, wrap: { prefix: wrap.prefix, suffix: wrap.suffix }, groupReply: { quote: !!groupReply.quote, at: !!groupReply.at }, archive: { on: !!archive.on, days: archive.days }, shortcuts, follow, idleReport, anywhere, workDir, memory, admins, adminDirect: !!adminDirect, limits: { alt: limits.alt, group: limits.group }, alerts, skills: !!skills, chatAi: own, defaults, autoSwitch: !!autoSwitch, ai };
 }
 
 const triggerText = ({ prefix, at } = state.trigger) => [prefix && `以 ${prefix} 开头`, at && '@大号'].filter(Boolean).join('，或');
 
 // 每一项一行：[属于哪一类, 内容]
-const settingsLines = ({ alts, groups, trigger, wrap, groupReply, archive, shortcuts, follow, anywhere, chatAi, limits, alerts, skills, workDir, memory, admins, adminDirect, ai }) => {
+const settingsLines = ({ alts, groups, trigger, wrap, groupReply, archive, shortcuts, follow, idleReport, anywhere, chatAi, defaults, autoSwitch, limits, alerts, skills, workDir, memory, admins, adminDirect, ai }) => {
   const names = list => list.map(x => x.name).join('、') || '未选';
   const chat = id => [...alts, ...groups].find(c => c.wxid === id)?.name || chatLabel(id);
   const where = [anywhere.private && '所有私聊', anywhere.groups && '所有群'].filter(Boolean).join('和');
   return [
     ['AI', `AI：${aiText(ai)}`],
     ['AI', `单独选模型：${chatAi.map(c => `${chat(c.wxid)}用 ${aiText(c)}`).join('；') || '没有'}`],
+    ['AI', `每个 AI 的默认模型：${defaults.map(d => `${engineName(d.engine)} 用 ${modelText(d.engine, d.model)}`).join('；') || '都用它自己的'}`],
+    ['AI', `正在用的 AI 用不了时：${autoSwitch ? '自动换另一个能用的' : '只报错，不换'}`],
     ['AI', `自定义模型：${state.apis.map(a => `${a.name}（${a.models.join('、')}）`).join('；') || '没有'}`],
     ['AI', `管理员用技能：${skills ? '开' : '关'}`],
     ['谁能用', `小号：${names(alts)}`],
@@ -2411,6 +2538,7 @@ const settingsLines = ({ alts, groups, trigger, wrap, groupReply, archive, short
     ['怎么叫它', `快捷指令：${shortcuts.map(s => `${s.name} = ${s.text}`).join('；') || '没有'}`],
     ['回复的样子', `回复前缀：${wrap.prefix.trim() || '无'}　后缀：${wrap.suffix.trim() || '无'}`],
     ['回复的样子', `回复时引用你发的那条：${groupReply.quote ? '开' : '关'}　群里 @提问的人：${groupReply.at ? '开' : '关'}`],
+    ['回复的样子', `进度：有更新才发${idleReport ? `，没更新也每 ${idleReport} 分钟报一次` : ''}`],
     ['群和文件', `群聊记录：${archive.on ? `开，${archive.days ? `留 ${archive.days} 天` : '一直留'}` : '关'}`],
     ['群和文件', `关键词提醒：${alerts.join('、') || '没有'}`],
     ['群和文件', `会话文件夹：${workDir}`],
@@ -2493,7 +2621,7 @@ function startUi() {
       } else if (req.method === 'GET' && url.pathname === '/api/data') {
         const wechat = await readWechat(url.searchParams.get('acc'));
         const mine = wechat.acc === state.acc;
-        send(200, { ...wechat, current: mine || !state.acc, alts: mine ? state.alts : [], selected: mine ? state.groups : [], admins: mine ? state.admins : [], talks: listTalks(), trigger: state.trigger, wrap: state.wrap, groupReply: state.groupReply, archive: state.archive, archiveDir: ARCHIVE_DIR, shortcuts: state.shortcuts, apis: state.apis.map(({ key, ...a }) => a), follow: state.follow, anywhere: state.anywhere, alerts: state.alerts, limits: state.limits, chatAi: state.chatAi, skills: state.skills, personas: state.personas, notes: state.notes, workDir: state.workDir, memory: state.memory, adminDirect: !!state.adminDirect, ai: state.ai });
+        send(200, { ...wechat, current: mine || !state.acc, alts: mine ? state.alts : [], selected: mine ? state.groups : [], admins: mine ? state.admins : [], talks: listTalks(), trigger: state.trigger, wrap: state.wrap, groupReply: state.groupReply, archive: state.archive, archiveDir: ARCHIVE_DIR, shortcuts: state.shortcuts, apis: state.apis.map(({ key, ...a }) => a), follow: state.follow, idleReport: state.idleReport, anywhere: state.anywhere, alerts: state.alerts, limits: state.limits, chatAi: state.chatAi, defaults: state.defaults, autoSwitch: state.autoSwitch, skills: state.skills, personas: state.personas, notes: state.notes, workDir: state.workDir, memory: state.memory, adminDirect: !!state.adminDirect, ai: state.ai });
       } else if (req.method === 'GET' && url.pathname === '/api/stats') { // 仪表盘和运行记录
         send(200, {
           version: VERSION, online, running: [...talks.values()].filter(t => t.task).length, queued: [...talks.values()].reduce((n, t) => n + t.queue.length, 0), runs,

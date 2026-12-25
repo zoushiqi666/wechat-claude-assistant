@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "claude.wechat.helper",
   "name": "Claude 助手",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "description": "人不在电脑旁，也能用微信指挥自己电脑上的 Claude：给文件传输助手发文字、图片、视频、文件、链接或聊天记录，就能聊天、查文件、跑命令，也能替你发消息、转发、管理群和好友、看收藏和朋友圈。也支持自己的小号和指定的群，还能换成自己的模型 API。需要电脑上已装好并登录 Claude Code，以及 Node.js 24。",
   "platform": "windows-x64",
   "min_client_version": "1.2.27",
