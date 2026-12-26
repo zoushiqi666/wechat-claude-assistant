@@ -96,6 +96,13 @@ async function until(what, fn, sec = 45) {
   for (let i = 0; i < sec * 5; i++) { const r = fn(); if (r) return r; await sleep(200); }
   throw new Error(`超时：${what}\n已发：${JSON.stringify(sent, null, 1)}\n日志：${logs.join('\n')}`);
 }
+const findIn = async (chat, what, re, sec) => { // 前面可能先回了别的话，往后找到对得上的那条，它和它前面的都算看过
+  const mine = () => sent.filter(m => m.chat === chat && !isProgress(m.text)), from = nextIn[chat] ||= 0;
+  const at = await until(what, () => mine().findIndex((m, i) => i >= from && re.test(m.text)) + 1, sec), hit = mine()[at - 1];
+  nextIn[chat] = at;
+  console.log(`✔ ${what} → ${hit.text.replace(/\n/g, ' ').slice(0, 110)}`);
+  return hit;
+};
 const next = async (what, re) => { // 等下一条匹配的回复
   const from = next.i || 0;
   const hit = await until(what, () => sent.slice(from).find(m => re.test(m.text)));
@@ -104,7 +111,7 @@ const next = async (what, re) => { // 等下一条匹配的回复
   return hit.text;
 };
 
-const isProgress = text => /^(【后台：.*】\n)?(做到这儿了（|.*（[^（]*，做完 \d+\/\d+）\n)/.test(text) || /\n随时发“.*进度”看做到哪了。$/.test(text); // 自己报的计划和进度，什么时候来说不准
+const isProgress = text => /^(【后台：.*】\n)?(做到这儿了（|还在做，.*，正在|.*（[^（]*，做完 \d+\/\d+）\n)/.test(text) || /\n随时发“.*进度”看做到哪了。$/.test(text); // 自己报的计划和进度，什么时候来说不准
 const trail = re => { const d = path.join(dataDir, '步骤日志'); return fs.existsSync(d) && fs.readdirSync(d).some(f => re.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
 const nextIn = async (chat, what, re) => { // 只看某一个聊天的下一条，几个聊天同时进行时用
   const mine = () => sent.filter(m => m.chat === chat && !isProgress(m.text));
@@ -156,13 +163,14 @@ const FAKE_CLAUDE = `using System; using System.IO; using System.Text; class P {
   var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false)); var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)); output.AutoFlush = true; string line;
   while ((line = input.ReadLine()) != null) {
     File.AppendAllText(dir + "asked.txt", (small ? "小 " : "大 ") + line + "\\n");
-    if (!small) File.WriteAllText(dir + "window.txt", Environment.GetEnvironmentVariable("CLAUDE_CODE_AUTO_COMPACT_WINDOW") ?? "没设");
+    string said = null; // rule-*.txt：第一行是话里有什么才用它，第二行是回答，后面的行：“@路径|内容”写个文件，其他的原样吐出来
+    foreach (var f in Directory.GetFiles(dir, "rule-*.txt")) { var rule = File.ReadAllLines(f); if (said != null || !line.Contains(rule[0])) continue; said = rule[1]; for (int i = 2; i < rule.Length; i++) if (rule[i][0] == '@') File.WriteAllText(rule[i].Substring(1, rule[i].IndexOf('|') - 1), rule[i].Substring(rule[i].IndexOf('|') + 1)); else output.WriteLine(rule[i]); }
     if (File.Exists(dir + "slow.txt")) System.Threading.Thread.Sleep(6000);
-    if (File.Exists(dir + "squeeze.txt")) { for (int i = 0; i < 2; i++) output.WriteLine("{\\"type\\":\\"system\\",\\"subtype\\":\\"status\\",\\"status\\":\\"compacting\\"}"); output.WriteLine("{\\"type\\":\\"system\\",\\"subtype\\":\\"compact_boundary\\",\\"compact_metadata\\":{\\"pre_tokens\\":172879,\\"post_tokens\\":3654}}"); }
+    if (File.Exists(dir + "squeeze.txt") || line.Contains("/compact")) { for (int i = 0; i < 2; i++) output.WriteLine("{\\"type\\":\\"system\\",\\"subtype\\":\\"status\\",\\"status\\":\\"compacting\\"}"); output.WriteLine("{\\"type\\":\\"system\\",\\"subtype\\":\\"compact_boundary\\",\\"compact_metadata\\":{\\"pre_tokens\\":172879,\\"post_tokens\\":3654}}"); }
     output.WriteLine("{\\"type\\":\\"user\\",\\"isReplay\\":true}");
-    output.WriteLine("{\\"type\\":\\"result\\",\\"session_id\\":\\"" + (Array.IndexOf(a, "--resume") >= 0 ? a[Array.IndexOf(a, "--resume") + 1] : "new") + "\\",\\"usage\\":{\\"input_tokens\\":1},\\"result\\":" + File.ReadAllText(dir + (small ? "judge.txt" : "answer.txt")) + "}");
+    output.WriteLine("{\\"type\\":\\"result\\",\\"session_id\\":\\"" + (Array.IndexOf(a, "--fork-session") >= 0 ? "copy" : Array.IndexOf(a, "--resume") >= 0 ? a[Array.IndexOf(a, "--resume") + 1] : "new") + "\\",\\"usage\\":{\\"input_tokens\\":1},\\"result\\":" + (said ?? File.ReadAllText(dir + (small ? "judge.txt" : "answer.txt"))) + "}");
   } } }`;
-const fakeBin = path.join(dataDir, '.local', 'bin'), FAKED = ['desk', 'cue', 'safe', 'away'].includes(only);
+const fakeBin = path.join(dataDir, '.local', 'bin'), FAKED = ['desk', 'cue', 'safe', 'away', 'v3', 'v3b'].includes(only);
 const answer = (text, file = 'answer') => fs.writeFileSync(path.join(fakeBin, `${file}.txt`), JSON.stringify(text)), judged = o => answer(JSON.stringify([o]), 'judge');
 const asked = () => fs.existsSync(path.join(fakeBin, 'asked.txt')) ? fs.readFileSync(path.join(fakeBin, 'asked.txt'), 'utf8').trim().split('\n').map(l => l.slice(0, 2) + JSON.parse(l.slice(2)).message.content[0].text) : []; // 交给它的每句话
 function makeFakeClaude() {
@@ -385,28 +393,23 @@ const groups = {
     const work = await wechatSetup(true);
     msg(`我在测试 wechat 的工具。请按顺序调用下面这些，参数照抄，做完只回复：做完了。有失败的就只回复失败的那几个和原因。
 1 send_message to=g1@chatroom text="[@] 开会" at=["li"]　2 send_message to=f1 text=收到 quote=t1　3 send_link to=f1 title="A&B" des=d url=http://a.com/?x=1&y=2　4 send_emoji to=f1 msg_id=b1　5 send_pat to=g1@chatroom wxid=li
-6 send_favorite to=f1 fav_id=1001　7 forward to=f0 msg_ids=["t1","b1"] merged=true　8 revoke msg_id=s1　9 create_group members=["f0","f1"]　10 update_group group=g1@chatroom name=新名 nickname="" announcement=公告
-11 add_group_members group=g1@chatroom members=["f0"]　12 add_friend wxid=li group=g1@chatroom message=你好　13 accept_friend msg_id=r1　14 update_friend wxid=f1 remark=周总 labels=["1","2"]　15 create_label name=客户
-16 send_file to=f1 path=${path.join(work, 'a.mp3')} voice=true　17 send_file to=f1 path=${path.join(work, 'b.txt')}`);
+6 send_favorite to=f1 fav_id=1001　7 forward to=f0 msg_ids=["t1","b1"] merged=true　8 revoke msg_id=s1　9 update_friend wxid=f1 labels=["1","2"]　10 create_label name=客户
+11 send_file to=f1 path=${path.join(work, 'a.mp3')} voice=true　12 send_file to=f1 path=${path.join(work, 'b.txt')}`);
     const end = await until('全部工具', () => sent.find(m => m.text.startsWith('【AI】')), 150); assert.match(end.text, /做完了/, end.text); assert(!sent.some(m => /^需要你同意/.test(m.text))); console.log('✔ 各种操作直接做完，中间不问');
     const did = calls.map(({ acc_wxid, ...c }) => (assert.equal(acc_wxid, 'boss'), c));
-    const g = '/groups/g1@chatroom', to = (doing, chat, o) => ({ do: `POST /messages/${doing}`, chat, ...o });
+    const to = (doing, chat, o) => ({ do: `POST /messages/${doing}`, chat, ...o });
     assert.deepEqual([...did].sort((a, b) => a.do < b.do ? -1 : 1), [
       to('at-text', GROUP, { text: '[@] 开会', at_name: '路人李', wxids: 'li' }), to('quote', 'f1', { text: '收到', msg_id: 't1' }),
       to('link', 'f1', { xml: '<msg><appmsg appid="" sdkver="0"><title>A&amp;B</title><des>d</des><type>5</type><url>http://a.com/?x=1&amp;y=2</url></appmsg></msg>' }),
       to('emoji', 'f1', { xml: '<msg><emoji md5="abc"/></msg>' }), to('pat', GROUP, { wxid: 'li' }), to('favorite', 'f1', { fav_id: '1001' }), to('forward', 'f0', { msg_ids: 't1,b1', merged: 1 }), to('revoke', 'f1', { msg_id: 's1' }),
-      { do: 'POST /groups', members: 'f0,f1' }, { do: `PUT ${g}/name`, name: '新名' }, { do: `PUT ${g}/nickname`, nickname: '' }, { do: `PUT ${g}/announcement`, text: '公告' }, { do: `POST ${g}/members`, members: 'f0' },
-      { do: 'POST /friends/requests', wxid: 'li', message: '你好', scene: 14 }, { do: 'POST /friends/requests/accept', wxid: 'wxid_new', ticket: 'v4_abc@stranger', scene: 30 },
-      { do: 'PUT /friends/f1/remark', remark: '周总' }, { do: 'PUT /friends/f1/labels', label_ids: '1,2' }, { do: 'POST /labels', name: '客户' },
-    ].sort((a, b) => a.do < b.do ? -1 : 1)); console.log('✔ 18 个接口的参数都对');
-    assert.deepEqual(sent.filter(m => m.chat === 'f1').map(m => m.text).sort(), ['[file] b.txt', '[voice] a.mp3']); console.log('✔ 语音和文件发给了好友');
+      { do: 'PUT /friends/f1/labels', label_ids: '1,2' }, { do: 'POST /labels', name: '客户' },
+    ].sort((a, b) => a.do < b.do ? -1 : 1)); console.log('✔ 10 个接口的参数都对');
+    assert.deepEqual(sent.filter(m => m.chat === 'f1').map(m => m.text).sort(), ['[file] b.txt', '[voice] a.mp3', '收到']); console.log('✔ 语音和文件发给了好友');
   },
-  async risky() { // 动钱和收不回来的，开了直接执行也要问
+  async risky() { // 收不回来的，开了直接执行也要问；去掉了的本事不会硬来
     await wechatSetup(true);
-    const g = '/groups/g1@chatroom';
-    const risky = [['把老周那笔转账收了', /^需要你同意\n收下这笔转账：\n周经理：￥88\.80\n  留言：饭钱/], ['用 remove_group_members 把路人李移出测试群', /移出群“测试群”：路人李/], ['删掉好友表姐', /删除好友“表姐”/], ['删掉标签“家人”', /删除标签：家人/], ['退出同学群', /退出群“同学群”/]];
-    for (const [say, re] of risky) { msg(say); await nextIn('filehelper', `直接执行时也要问：${say}`, re); const n = calls.length; msg(say.startsWith('退出') ? '拒绝' : '同意'); await nextIn('filehelper', '答复', /^【AI】/); assert.equal(calls.length, n + (say.startsWith('退出') ? 0 : 1)); }
-    assert.deepEqual(calls.map(c => c.do), ['POST /messages/accept-transfer', `DELETE ${g}/members`, 'DELETE /friends/f4', 'DELETE /labels/2']); assert.match(calls[0].transfer_or_xml, /^<msg>.*88\.80/); assert.equal(calls[1].members, 'li'); console.log('✔ 同意的做了，拒绝的没做');
+    for (const [ok, count] of [['拒绝', 0], ['同意', 1]]) { msg('删掉标签“家人”'); await nextIn('filehelper', `直接执行时也要问，这次${ok}`, /删除标签：家人/); msg(ok); await nextIn('filehelper', '答复', /^【AI】/); assert.equal(calls.length, count); }
+    msg('把老周那笔转账收了'); await nextIn('filehelper', '收不了转账，说清楚', /^【AI】[^]*(手机|不能|没法|无法|收不了|做不了)/); assert.deepEqual(calls.map(c => c.do), ['DELETE /labels/2']);
   },
   async admins() { // 小号也当管理员
     const saved = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json')));
@@ -647,18 +650,26 @@ const groups = {
     put('a.txt', '\ufeff审核通过了\n第二行'); await n('放文件就发', /^【通知】审核通过了\n第二行$/); await until('发完删掉', () => !left().length); console.log('✔ 发完文件删掉了');
     put('b.md', '不该发'); put('空.txt', ' \n'); await until('空文件删掉', () => !left().includes('空.txt')); await sleep(6000); assert.deepEqual(left(), ['b.md']); assert.equal(sent.length, 1); console.log('✔ 空的和不是 .txt 的不发');
     put('长.txt', '字'.repeat(4000)); await n('长的分条', /^【通知】字{1496}$/); await n('第二条', /^字{1500}$/); await n('多的截掉', /^字{4}$/);
-    failText = true; put('c.txt', '发不出去'); await until('失败留着', () => logs.some(l => l.startsWith('通知没发出去'))); failText = false; await sleep(6000); assert.deepEqual(left(), ['b.md', 'c.txt.未发出']); assert.equal(sent.length, 4); console.log('✔ 没发成的留着，不会自己重发');
-    fs.renameSync(path.join(dir, 'c.txt.未发出'), path.join(dir, 'c.txt')); await n('改回名字再发一次', /^【通知】发不出去$/);
+    const more = async () => (await ui('/api/more')).json(), post = async (p, body) => { const r = await ui(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.ok ? 'ok' : (await r.json()).error; };
+    failText = true; put('c-20260131.txt', '发不出去'); let bad; await until('记下没发成', () => { more().then(m => bad = m.notices.find(x => x.state === 'failed')); return bad; }); failText = false; assert.deepEqual([bad.from, bad.text, bad.chat], ['c', '【通知】发不出去', '文件传输助手']); await sleep(6000); assert.equal(sent.length, 4); assert.deepEqual(left(), ['b.md']); console.log('✔ 没发成的记着，不会自己重发');
+    assert.equal(await post('/api/resend', { id: bad.id }), 'ok'); await n('在设置里重发', /^【通知】发不出去$/); assert.match(await post('/api/resend', { id: bad.id }), /不用重发/);
     const work = path.join(fs.realpathSync.native(dataDir), 'work'); fs.mkdirSync(work);
     const set = o => save({ acc: 'boss', alts: ['alt'], groups: [], workDir: work, memory: { on: false, dir: '' }, ...o });
-    put('d@alt.txt', '没进名单'); await n('不在名单里的还是发给主人', /^【通知】没进名单$/);
-    assert.match((await (await set({ notifyTo: ['f1'] })).json()).error, /要先选成小号/); console.log('✔ 不是小号不能收');
-    assert.equal((await set({ notifyTo: ['alt'] })).status, 200); await n('加进名单', /本机通知能发给：文件传输助手、我的小号\n/);
-    put('e@alt.txt', '到价了'); await nextIn('alt', '名单里的直接收到', /^【通知】到价了$/);
-    put('f.txt', '给主人'); await n('没写给谁的还是发给主人', /^【通知】给主人$/);
-    put('g@f1.txt', '陌生人'); await n('写了别人也发给主人', /^【通知】陌生人$/); assert(!sent.some(m => m.chat === 'f1'));
-    assert.equal((await set({})).status, 200); await n('没改也说一声', /^设置已更新/); put('h@alt.txt', '名单还在'); await nextIn('alt', '改别的设置不会丢名单', /^【通知】名单还在$/);
-    assert.equal((await set({ alts: ['alt2'] })).status, 200); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'))).notifyTo, []); await n('不当小号了就移出名单', /本机通知能发给：文件传输助手\n/);
+    assert.equal((await set({})).status, 200); await n('选好小号', /^设置已更新/);
+    put('盯盘-1@alt.txt', '到价了'); await nextIn('alt', '以前写了发给小号的，照旧', /^【通知】到价了$/);
+    const programs = async () => (await more()).programs, one = name => programs().then(l => l.find(p => p.name === name)); assert.deepEqual(await one('盯盘'), { name: '盯盘', to: ['alt'], pass: true }); assert.deepEqual(await one('c'), { name: 'c', to: ['filehelper'], pass: false }); assert.equal((await programs()).at(-1).name, '其他程序'); console.log('✔ 按程序分开记');
+    put('新的@f1.txt', '陌生人'); await n('写了别人也发给主人', /^【通知】陌生人$/); assert(!sent.some(m => m.chat === 'f1'));
+    const to = async (name, ids, o) => (await programs()).map(p => p.name === name ? { ...p, to: ids, ...o } : p);
+    assert.match((await (await set({ programs: await to('c', ['f1']) })).json()).error, /要先选成小号/); assert.match((await (await set({ programs: [...await programs(), { name: '备份12', to: [], pass: false }, { name: '备份', to: [], pass: false }] })).json()).error, /重复了/); console.log('✔ 不是小号不能收，名字不能重复');
+    assert.equal((await set({ programs: [{ name: '下载', label: '夜里下载', to: ['alt'], pass: false }, ...(await programs()).filter(p => p.name !== '新的').map(p => p.name === '其他程序' ? { ...p, to: ['alt'] } : p)] })).status, 200); await n('自己加、改名、定新程序发给谁', /夜里下载 发给我的小号；[^\n]*没单独设过的 发给我的小号/); assert(!await one('新的')); put('下载-1.txt', '下好了'); await nextIn('alt', '自己加的照设的发', /^【通知】下好了$/); put('没见过.txt', '第一次'); await nextIn('alt', '新程序照默认的发', /^【通知】第一次$/); assert.deepEqual(await one('没见过'), { name: '没见过', to: ['alt'], pass: false }); assert.equal((await more()).notices.find(x => x.text === '【通知】下好了').from, '夜里下载');
+    assert.equal((await set({ programs: await to('c', ['alt', 'filehelper']) })).status, 200); await n('改谁收', /程序发来的通知：[^\n]*c 发给我的小号、文件传输助手/); put('c-2.txt', '两边都收'); await n('主人收到', /^【通知】两边都收$/); await nextIn('alt', '小号也收到', /^【通知】两边都收$/);
+    assert.equal((await set({ programs: await to('c', []) })).status, 200); await n('谁都不收', /c 发给谁都不发/); put('c-3.txt', '没人要'); await until('记着没人收', () => { more().then(m => bad = m.notices.find(x => x.state === 'off')); return bad?.state === 'off'; }); assert.equal(sent.filter(m => /没人要/.test(m.text)).length, 0); console.log('✔ 谁都没选就只记下');
+    // 免打扰：主人刚在哪个聊天说过话，那里就算醒着
+    const hm = min => new Date(Date.now() + min * 60000).toLocaleTimeString('sv').slice(0, 5), quietOn = on => ({ quiet: { on, from: hm(-60), to: hm(60), pass: ['done'] } });
+    assert.equal((await set({ ...quietOn(true), programs: (await to('盯盘', ['alt'], { pass: false })).map(p => p.name === 'c' ? { ...p, to: ['alt'], pass: true } : p) })).status, 200); await sleep(3000); assert(!sent.slice(-1).some(m => /免打扰：/.test(m.text))); console.log('✔ 免打扰时设置通知也攒着');
+    put('盯盘-2.txt', '半夜一'); put('盯盘-3.txt', '半夜二'); put('c-4.txt', '要紧的'); await nextIn('alt', '勾了照发的照发', /^【通知】要紧的$/); await sleep(6000); assert(!sent.some(m => /半夜/.test(m.text))); assert.equal((await more()).notices.filter(x => x.state === 'held').length, 3);
+    assert.equal((await set(quietOn(false))).status, 200); await nextIn('alt', '过了时间合成一条', /^【免打扰时攒下的】\n\d\d:\d\d　【通知】半夜一\n\n\d\d:\d\d　【通知】半夜二$/); await until('主人那边也补上', () => sent.some(m => m.chat === 'filehelper' && /^【免打扰时攒下的】\n[^]*免打扰：\d\d:\d\d 到/.test(m.text)));
+    assert.equal((await set({ alts: ['alt2'] })).status, 200); assert.deepEqual((await one('c')).to, ['filehelper']); await until('改完说一声', () => /^设置已更新/.test(sent.at(-1).text)); console.log('✔ 不当小号了，改发给主人');
   },
   async v2() { // 2.0.0 里不用 AI 的部分：说明、设置、大号指令、私聊全开、关键词提醒、单独选模型
     const saved = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json')));
@@ -676,7 +687,8 @@ const groups = {
     assert.deepEqual(saved().chatAi, [{ wxid: 'alt', engine: 'claude', model: 'sonnet', effort: 'low' }]); console.log('✔ 不在名单里的聊天不留单独设置');
 
     stranger('明天开会吗', { chat: GROUP, sender_nick: '路人李' }); stranger('我也问开会', { chat: GROUP, sender_nick: '路人李' }); stranger('开会', { chat: 'g2@chatroom' }); alt('开会', { chat: GROUP }); stranger('开会', { chat: 'li' });
-    await n('关键词提醒，攒着一起发', /^【关键词提醒】\n“开会”　测试群\n路人李：明天开会吗\n\n“开会”　测试群\n路人李：我也问开会$/);
+    await n('关键词提醒，攒着一起发', /^【关键词提醒】\n“开会”　测试群\n路人李：明天开会吗\n\n“开会”　测试群\n路人李：我也问开会$/); assert.equal(calls.length, 0);
+    stranger('开会安排.docx', { chat: GROUP, sender_nick: '路人李', kind: 'file', msg_id: 'w1' }); await n('文件名里有也提醒', /^【关键词提醒】\n“开会”　测试群\n路人李：[^\n]*开会安排\.docx/); await until('原消息转来', () => calls.some(c => c.do === 'POST /messages/forward' && c.chat === 'filehelper' && c.msg_ids === 'w1')); console.log('✔ 原消息也转来了');
     await quiet('好友发暗号、大号在群里发、不带暗号都不触发', () => { stranger('#你好', { chat: 'f1', sender: 'f1' }); me('#你好', { chat: 'g2@chatroom' }); me('晚上吃什么'); });
 
     me('#设置'); await n('在好友那里发命令，结果只发到文件传输助手', /^【设置】\n▎AI\n[^]*\n\n▎怎么叫它\n大号发指令：所有私聊/); me('#记忆 他叫老周'); await n('记忆也一样', /^记住了：他叫老周/); assert.deepEqual(saved().notes, { 'f1|me': ['他叫老周'] });
@@ -941,15 +953,15 @@ const groups = {
     const runs = async () => (await (await ui('/api/stats')).json()).runs, step = (what, re) => until(what, () => { const d = path.join(dataDir, '步骤日志'); return fs.existsSync(d) && re.test(fs.readFileSync(path.join(d, fs.readdirSync(d)[0]), 'utf8')); });
     assert.equal((await set(true)).status, 200); await n('设置', /设置已更新/);
     for (const s of ['帮我算个数', '12 加 30 等于多少', '算出来的和再乘以 2，只回复最后的数']) { msg(s); await sleep(500); }
-    await step('三条都交给它了', /收到：帮我算个数 12 加 30 等于多少 算出来的和再乘以 2/);
-    await n('闲着时连发三条合成一件', /^【AI】[^]*84/); assert.equal((await runs()).length, 1); await sleep(1500);
+    await step('后两条马上插进去', /紧接着又收到：12 加 30 等于多少[^]*紧接着又收到：算出来的和再乘以 2/);
+    await findIn('filehelper', '闲着时连发三条，都答了', /^【AI】[^]*84/); let did = []; await until('做完', () => { runs().then(l => did = l); return did.length; }); await sleep(1500); assert.equal((await runs()).length, 1); nextIn.filehelper = sent.filter(m => !isProgress(m.text)).length; console.log('✔ 闲着时连发三条，收到就动手，还是算一件');
     msg('我在测试等待，先用 Bash 前台运行 sleep 20，结束后回复我“甲好了”'); await step('开始跑', /"raw":"sleep 20/);
     msg('回复的末尾加一个“喵”字'); await sleep(400); msg('再加一个“汪”字');
-    await n('忙着时连发两条，只回一条', /^【AI】(?!甲好了)(?![^]*按你说的调整)/); await n('两条都照做', /^【AI】甲好了[^]*喵[^]*汪/);
+    await findIn('filehelper', '忙着时连发两条，都照做', /^【AI】甲好了[^]*喵[^]*汪/);
     msg('再测一次等待，用 Bash 前台运行 sleep 58，结束后回复我“乙好了”'); await step('开始跑', /"raw":"sleep 58/); const t0 = Date.now();
-    msg('弄错了，不用等这个了，改成直接回复我“丙好了”'); await n('方向错了马上停', FRESH); await n('按新说的来', /^【AI】丙好了/); assert(Date.now() - t0 < 40000);
-    const last = (await runs())[0]; assert.equal(last.end, 'ok'); assert(!/sleep(\.exe"?)? +58/.test(execSync('powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter \'Name=\'\'sleep.exe\'\'\').CommandLine"').toString())); console.log('✔ 原来那步真的停了');
-    msg('算了，还有件事'); await sleep(300); msg('停止'); await n('还没动手就停止', /^好，刚才说的不做了/);
+    msg('弄错了，不用等这个了，改成直接回复我“丙好了”'); await findIn('filehelper', '方向错了马上停，按新说的来', /^【AI】丙好了/); assert(Date.now() - t0 < 40000);
+    const last = (await runs())[0]; assert.equal(last.end, 'ok'); assert(!/sleep(\.exe"?)? +58/.test(execSync('powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter \'Name=\'\'sleep.exe\'\'\').CommandLine"').toString()), logs.slice(-12).join('\n')); console.log('✔ 原来那步真的停了');
+    msg('算了，还有件事'); await sleep(300); msg('停止'); await n('刚说完就停止', /^(已停止|好，刚才说的不做了)/);
   },
   async burst2() { // 不相干的同时做；等同意时说别的
     const work = path.join(fs.realpathSync.native(dataDir), 'work'); fs.mkdirSync(work); fs.writeFileSync(path.join(work, 'note.txt'), '便签口令：柚子6');
@@ -996,7 +1008,7 @@ const groups = {
     const marks = () => sent.filter(m => isProgress(m.text)).map(m => (m.text.match(/^(✅|🔵|⚪).*$/gm) || []).join()), again = () => marks().filter((t, i, all) => i && t === all[i - 1]).length;
     await sleep(80000); assert.equal(again(), 0, sent.map(m => m.text).join('\n--\n')); console.log(`✔ 没更新就不发（一共发了 ${marks().length} 条）`);
     assert.equal((await set({ idleReport: 1 })).status, 200); await until('设了就隔几分钟也报', () => again() === 1, 10); console.log('✔ 设了 1 分钟，没更新也报');
-    await until('做完', () => sent.some(m => /^【AI】[^]*好了/.test(m.text)), 60); await until('设置通知', () => sent.some(m => /进度：有更新才发，没更新也每 1 分钟报一次/.test(m.text)), 60); console.log('✔ 设置里写明了');
+    await until('做完', () => sent.some(m => /^【AI】[^]*好了/.test(m.text)), 60); await until('设置通知', () => sent.some(m => /列了计划的有更新才发，没更新也每 1 分钟报一次/.test(m.text)), 60); console.log('✔ 设置里写明了');
   },
   async fallback() { // 每个 AI 的默认模型；用不了时自动换。假的服务商随时能弄坏，换过去的是真的 Haiku
     const work = path.join(fs.realpathSync.native(dataDir), 'work'), state = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8')); fs.mkdirSync(work); fs.writeFileSync(path.join(work, 'note.txt'), '便签口令：柚子6');
@@ -1050,11 +1062,11 @@ const groups = {
     const step = re => until('开始跑', () => { const d = path.join(dataDir, '步骤日志'); return fs.existsSync(d) && re.test(fs.readFileSync(path.join(d, fs.readdirSync(d)[0]), 'utf8')); });
     assert.equal((await set(true)).status, 200); await n('设置通知不引用', /设置已更新/);
     msg('用量', { msg_id: 'q0' }); await n('命令的结果也引用', /用量|今天/, 'q0');
-    msg('帮我算个数', { msg_id: 'q1' }); await sleep(300); msg('7 乘 8，只回复数字', { msg_id: 'q2' }); await n('连着发的合成一件，引用最后一条', /^【AI】[^]*56/, 'q2');
+    msg('帮我算个数', { msg_id: 'q1' }); await sleep(300); msg('7 乘 8，只回复数字', { msg_id: 'q2' }); const both = await until('连着发的', () => sent.find(m => /^【AI】[^]*56/.test(m.text))); console.log(`✔ 连着发的，后一句也答了，引用的是 ${both.msg_id}`); assert.equal(both.msg_id, 'q2'); await sleep(6000); nextIn.filehelper = sent.filter(m => m.chat === 'filehelper' && !isProgress(m.text)).length;
     msg('我在测试等待，用 Bash 前台运行 sleep 25，结束后回复我“甲好了”', { msg_id: 'q3' }); await step(/"raw":"sleep 25/); 
     msg('一加一等于几？', { msg_id: 'q4' }); await sleep(300); msg('甲好了后面加一个“喵”字', { msg_id: 'q5' });
-    await n('两句合成一条回，写明回的是哪句', /^【AI】(?=[^]*「一加一等于几？」\n[^「]*(2|二|两))(?=[^]*「甲好了后面加一个“喵”字」\n(?!好，按你说的调整)[^\n]+)/, 'q5');
-    await n('答案引用最开始那条', /^【AI】甲好了[^]*喵/, 'q3');
+    const two = await findIn('filehelper', '中途问的当场答', /^【AI】[^]*(2|二|两)/); assert.match(two.msg_id, /^q[45]$/); // 隔得近的可能合成一条，引用后一句
+    const end = await findIn('filehelper', '答案引用最开始那条', /^【AI】甲好了[^]*喵/); assert.equal(end.msg_id, 'q3');
     alt('#只回复：在', { chat: GROUP, msg_id: 'g1' }); const a = await until('群里也引用', () => sent.find(m => m.chat === GROUP && /^【AI】在/.test(m.text))); assert.equal(a.msg_id, 'g1'); console.log('✔ 群里也引用');
     assert.equal((await set(false)).status, 200); await n('改成先问', /设置已更新/);
     msg('用 Write 在当前文件夹写一个文件 一.txt，内容是 1，写好只回复：写好了', { msg_id: 'q6' }); await n('要同意也引用', /^需要你同意\n写文件/, 'q6'); msg('同意', { msg_id: 'q7' }); await n('同意后答案还是引用原来那条', /^【AI】[^]*写好了/, 'q6');
@@ -1067,13 +1079,54 @@ const groups = {
     await next('说哪几件断了', /^应用刚才重启了，这 2 件事没做完就断了：\n· 把三个视频剪好\n· 查天气（“我的小号”在群“测试群”里）\n\n要接着做就发“继续”/); lastChat('filehelper'); await next('小号那边也说', /^应用刚才重启了，这件事没做完就断了：\n· 写首诗\n\n要接着做就发“# 继续”/); lastChat('alt');
     msg('继续'); await next('接着做', /^【AI】接上了/); assert.match(asked().at(-1), /应用刚才重启过[^]*· 把三个视频剪好[^]*做过的别重复/); assert.equal(json('state.json').sessions.filehelper, 'old-1'); console.log('✔ 新对话的编号也找回来了');
     msg('你好'); await next('只提一次', /^【AI】接上了/); assert.doesNotMatch(asked().at(-1), /重启过/);
-    assert.equal(fs.readFileSync(fake('window.txt'), 'utf8'), '133000'); fs.writeFileSync(fake('squeeze.txt'), ''); msg('再来'); await next('压缩了也照常答', /^【AI】接上了/); fs.rmSync(fake('squeeze.txt')); assert(trail(/压缩前面聊过的[^\n]*\n[^\n]*压缩好了：17\.3 万 token 变成 0\.4 万/)); assert(!trail(/压缩前面聊过的[^\n]*\n[^\n]*压缩前面聊过的/)); console.log('✔ 压缩记在步骤里，只记一次');
+    fs.writeFileSync(fake('squeeze.txt'), ''); msg('再来'); await next('压缩了也照常答', /^【AI】接上了/); fs.rmSync(fake('squeeze.txt')); assert(trail(/压缩前面聊过的[^\n]*\n[^\n]*压缩好了：17\.3 万 token 变成 0\.4 万/)); assert(!trail(/压缩前面聊过的[^\n]*\n[^\n]*压缩前面聊过的/)); console.log('✔ 压缩记在步骤里，只记一次');
     const set = o => save({ acc: 'boss', alts: ['alt'], groups: [], workDir: dataDir, memory: { on: false, dir: '' }, trigger: { prefix: '#', at: true, priv: true }, ...o });
-    assert.match((await (await set({ compact: 3 })).json()).error, /7 到 100/); assert.equal((await set({ compact: 0 })).status, 200); await next('能关', /对话太长时：等快满了再压缩/); msg('在吗'); await next('关了', /^【AI】接上了/); assert.equal(fs.readFileSync(fake('window.txt'), 'utf8'), '没设'); assert.equal((await (await ui('/api/data')).json()).compact, 0);
+    assert.match((await (await set({ compact: 3 })).json()).error, /7 到 100/); assert.equal((await set({ compact: 0 })).status, 200); await next('能关', /对话太长时：等快满了再压缩/); assert.equal((await (await ui('/api/data')).json()).compact, 0);
     fs.writeFileSync(fake('slow.txt'), ''); msg('慢慢做，密码是 Slow2024pw'); await until('正在做的随时记着', () => json('doing.json')[0]?.id && json('doing.json')[0].text.startsWith('慢慢做')); assert.match(json('doing.json')[0].text, /慢慢做，密码是 （已隐藏）/); assert.equal(json('doing.json')[0].id, 'old-1'); fs.rmSync(fake('slow.txt')); await next('做完', /^【AI】接上了/); await until('做完就清掉', () => !json('doing.json').length, 5); console.log('✔ 正在做的随时记着，做完清掉');
     answer('用 Slow2024pw 登上了'); msg('登上了吗'); await next('聊天里照常说', /用 Slow2024pw 登上了/); assert(asked().some(t => t.includes('Slow2024pw'))); await sleep(500);
     const d = f('步骤日志'), all = fs.readdirSync(d).map(n => fs.readFileSync(path.join(d, n), 'utf8')).join(''); assert(!/Slow2024|Fake2024/.test(all + logs.join('\n')), '日志里还有密码'); assert.match(all, /P1='（已隐藏）' node a\.js/); assert.match(all, /没写完/); console.log('✔ 新旧日志里都没有密码');
     assert(!fs.existsSync(f('state.json.tmp'))); assert.equal(json('runs.json').length > 3, true); console.log('✔ 没留下写了一半的文件');
+  },
+  async v3() { // 3.0：空闲时压缩和整理记忆、新对话带要点、早报、先发进度、慢在哪、表情。用假的 Claude，启动前放的东西见下面
+    const f = n => path.join(dataDir, n), json = n => JSON.parse(fs.readFileSync(f(n), 'utf8')), mem = f('mem'), n = (what, re) => nextIn('filehelper', what, re), git = args => execSync(`git ${args}`, { cwd: mem, encoding: 'utf8' });
+    const rule = (name, has, text, ...lines) => fs.writeFileSync(path.join(fakeBin, `rule-${name}.txt`), [has, JSON.stringify(text), ...lines].join('\n')), more = async () => (await ui('/api/more')).json();
+    const post = async (p, body) => { const r = await ui(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.ok ? 'ok' : (await r.json()).error; };
+    await until('开始压缩', () => asked().includes('大 /compact')); await sleep(1000); fs.rmSync(path.join(fakeBin, 'slow.txt')); msg('在吗'); await n('压着的时候照常马上答', /^【AI】接上了$/); const pressed = () => fs.existsSync(f('runs.json')) && json('runs.json').some(r => /空闲时压缩/.test(r.chat) && r.end === 'ok'); assert(!pressed());
+    await until('压好了', () => pressed()); assert.equal(json('state.json').sessions.filehelper, 'old-1'); assert(trail(/压缩好了：17\.3 万 token 变成 0\.4 万/)); assert.equal(sent.length, 1);
+    msg('还在吗'); await n('下一句换成压好的', /^【AI】接上了$/); assert.match(asked().at(-1), /替我做了这件：\n我说：在吗\n[^]*你答：接上了）\n还在吗/); assert.equal(json('state.json').sessions.filehelper, 'copy'); console.log('✔ 中间说的也补上了，没打断，没发消息');
+
+    await until('早报', () => sent.some(m => /^早上好\n\n▎天气\n晴$/.test(m.text)), 90); nextIn.filehelper = sent.length; assert.match(asked().find(t => /写今天的早报/.test(t)), /今天的天气[^]*昨天做了什么[^]*动态：主人想看的是：\nAI\n[^]*点子：[^]*最近聊过的：\n[^]*在吗/); console.log('✔ 早报按选的几样写');
+    const file = path.join(mem, 'memory', '咖啡机.md');
+    rule('1', '整理记忆', '{"notes":[{"number":0,"text":"喝美式，不加糖"},{"number":0,"text":""}],"topic":"咖啡机漏水：垫圈老化，换 8 毫米的就好","later":false}');
+    rule('2', '把下面这条结论记进', '记了咖啡机漏水的原因，写在咖啡机.md', JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name: 'Write', input: { file_path: file } }] } }), `@${file}|# 咖啡机 密码是 Slow2024pw`);
+    msg('我喝美式不加糖，咖啡机密码是 Slow2024pw'); await n('先答', /^【AI】接上了$/); await until('空闲时记下', () => fs.existsSync(f('learned.json')) && json('learned.json').length === 2 && fs.existsSync(path.join(mem, 'memory', '微信闲聊.md')) && git('log --oneline').split('\n').length === 4, 60);
+    assert.deepEqual(json('state.json').notes, { filehelper: ['喝美式，不加糖'] }); assert.equal(fs.readFileSync(file, 'utf8'), '# 咖啡机 密码是 （已隐藏）'); assert.match(fs.readFileSync(path.join(mem, 'memory', '微信闲聊.md'), 'utf8'), /## 文件传输助手\n\n- 喝美式，不加糖\n/); assert(!asked().some(t => /整理记忆/.test(t) && /Slow2024/.test(t))); assert.equal(git('-c core.quotepath=false status --short').trim(), '?? 别人的.md'); assert.equal(sent.length, nextIn.filehelper); console.log('✔ 小事记在聊天里，结论写进文件夹，只提交自己写的，密码遮掉，不出声');
+    const [topic, note] = (await more()).learned; assert.match(topic.problem, /没推送上去/); assert.equal(await post('/api/undo', { id: note.id }), 'ok'); assert.equal(await post('/api/undo', { id: topic.id }), 'ok'); assert.deepEqual(json('state.json').notes, {}); assert(!fs.existsSync(file)); assert.match(await post('/api/undo', { id: topic.id }), /已经撤掉/); assert((await more()).learned.every(l => l.undone)); console.log('✔ 都能撤掉');
+    for (const x of ['1', '2']) fs.rmSync(path.join(fakeBin, `rule-${x}.txt`));
+
+    answer('哈哈哈\n[表情:1]'); msg('讲个笑话'); await n('记号不发出来', /^【AI】哈哈哈$/); await until('表情发了', () => calls.some(c => c.do === 'POST /messages/emoji' && c.xml === '<msg><emoji md5="abc"/></msg>')); answer('接上了');
+    rule('3', '我要开一条新对话接着聊', '正在选咖啡豆，定了浅烘'); msg('新对话 带要点'); await n('新对话', /要点会带过来/); msg('接着选'); await n('接着聊', /^【AI】接上了$/); assert.match(asked().at(-1), /带过来的要点：\n正在选咖啡豆，定了浅烘）\n接着选/); console.log('✔ 要点带过去了');
+    const set = o => post('/api/save', { acc: 'boss', auto: true, ...o }); assert.match(await set({ progressAfter: 601 }), /0 到 600/); assert.match(await set({ idle: 0 }), /1 到 120/); assert.match(await set({ quiet: { on: true, from: '9点', to: '08:00', pass: [] } }), /23:00/);
+    assert.equal(await set({ progressAfter: 1, mute: ['settings', 'ask', '乱写'] }), 'ok'); assert.deepEqual(json('state.json').mute, ['settings']); fs.writeFileSync(path.join(fakeBin, 'slow.txt'), ''); msg('慢慢做'); await until('说一声', () => sent.some(m => /^还在做，\d+ 秒了，正在想怎么答。$/.test(m.text))); await n('再答', /^【AI】接上了$/); console.log('✔ 做得久的一句人话，几秒由主人定');
+    await until('记进运行记录', () => (({ cost }) => cost?.think >= 5000 || cost?.boot >= 5000)(json('runs.json').at(-1))); msg('怎么这么慢'); await n('说得清慢在哪', /\d\d:\d\d 那次用了 \d+ 秒：[^\n]*(启动 AI|AI 想和写) \d+ 秒/); assert((await (await ui('/api/stats')).json()).runs.at(-1).slow); fs.rmSync(path.join(fakeBin, 'slow.txt'));
+
+    let [job] = (await more()).jobs; assert.equal(await post('/api/job', { id: job.id, action: 'edit', time: '07:30', days: [1, 5], brief: { ...job.brief, ideas: false, city: ' 上海 ', topics: '电影\n猫' } }), 'ok'); [job] = (await more()).jobs; assert.deepEqual([job.when, job.brief.city, job.brief.ideas, job.brief.topics], ['每周一、五 07:30', '上海', false, '电影\n猫']); msg('定时'); await n('列表里看得出想看什么', /动态：电影、猫）/);
+    assert.equal(await post('/api/job', { id: job.id, action: 'pause' }), 'ok'); assert.equal((await more()).jobs[0].paused, true); assert.equal(await post('/api/job', { id: job.id, action: 'resume' }), 'ok'); assert.equal(await post('/api/job', { id: job.id, action: 'remove' }), 'ok'); assert.equal(await post('/api/job', { action: 'brief' }), 'ok'); assert.deepEqual((await more()).jobs.map(j => j.when), ['每天 08:00']); assert.match(await post('/api/job', { id: 'x', action: 'pause' }), /已经没有了/); console.log('✔ 定时能改、暂停、删，早报一键加');
+    assert.equal(await post('/api/hello', {}), 'ok'); await n('引导里打个招呼', /^接上了！/);
+  },
+  async v3b() { // 聊太长时提醒，只说一次
+    msg('你好'); await next('先答', /^【AI】接上了/); await next('提醒开新对话', /^这条对话聊到 25 万 token 了[^]*发“新对话”/); msg('你好'); await next('不重复提醒', /^【AI】接上了/); await sleep(3000); assert.equal(sent.length, 3);
+    msg('新对话'); await next('提醒过的默认带要点', /要点会带过来/); msg('新对话 不带要点'); await next('也能不带', /^好，已开始新对话。$/);
+    alt('帮我看看'); await next('小号照常', /^【AI】接上了/); lastChat('alt');
+  },
+  async v3real() { // 空闲时整理记忆、压缩、新对话带要点，用真的 Claude 走一遍，花一点额度
+    const f = n => path.join(dataDir, n), json = n => JSON.parse(fs.readFileSync(f(n), 'utf8')), mem = path.join(fs.realpathSync.native(dataDir), 'mem'), n = (what, re) => nextIn('filehelper', what, re);
+    msg('咖啡机漏水的事查清楚了，昨天换了 8 毫米的垫圈，试了一天不漏了，根因是旧垫圈老化。终于又能喝上每天早上那杯美式了，我从来不加糖。不用做什么，只回复：好的'); await n('先答', /好的/); const first = json('state.json').sessions.filehelper;
+    await sleep(9000); const pressed = () => fs.existsSync(f('runs.json')) && json('runs.json').some(r => /空闲时压缩/.test(r.chat)); assert(!pressed()); msg('随口一说，我窗外刚飞过去一只海鸥。只回复：看到了'); await n('正压着时照常答', /看到了/); assert(!pressed(), '答的时候已经压完了，没测到'); await until('空闲时压缩', () => json('runs.json').some(r => /空闲时压缩/.test(r.chat) && r.end === 'ok'), 240);
+    msg('刚才的垫圈是几毫米的，窗外飞过去的是什么？不要查文件，只回复这两样'); await n('压缩完前后都记得', /8[^]*海鸥/); assert.notEqual(json('state.json').sessions.filehelper, first); console.log('✔ 换成压好的那份了');
+    await until('两样都记下', () => fs.existsSync(f('learned.json')) && json('learned.json').some(l => l.files) && Object.keys(json('state.json').notes).length, 240); console.log(json('learned.json').map(l => `  ${l.text}　${(l.files || []).map(x => path.relative(mem, x.file)).join('、')}`).join('\n'));
+    assert(json('state.json').notes.filehelper.some(t => /美式/.test(t))); assert(json('learned.json').find(l => l.files).files.length >= 2); assert.match(fs.readFileSync(path.join(mem, '索引.md'), 'utf8'), /咖啡机/); assert.match(fs.readFileSync(path.join(mem, 'memory', '微信闲聊.md'), 'utf8'), /美式/); console.log('✔ 小事进聊天，结论照规矩写了专题和索引');
+    msg('新对话 带要点'); await n('新对话', /要点会带过来/); msg('我刚才换的垫圈是几毫米的？不要查任何文件，只回复数字'); await n('新对话里也知道', /8/);
   },
   async away() { // 离开电脑：没切过去的项目也推送。用假的 Claude 和会话记录
     const home = path.join(dataDir, '.claude'), dir = path.join(home, 'projects', 'p'), other = path.join(dataDir, 'other'); for (const d of [path.join(home, 'sessions'), dir, other]) fs.mkdirSync(d, { recursive: true });
@@ -1085,7 +1138,7 @@ const groups = {
     await next('正在等我的马上发来', /^【电脑上：做表格】\n它在等你回答：\n几列？\n1\. 三列\n\n要接着说，先发“切换 [12]”。$/); await quiet('没新动静不刷屏，早就停着的不说', () => {}); await sleep(5000);
     write('a1', '剪视频', say('剪好了，**三段**。')); open('a1', '剪视频', 'idle'); await next('做完了发来', /^【电脑上：剪视频】\n这一轮做完了。\n\n剪好了，三段。\n\n要接着说，先发“切换 [12]”。$/); const n = sent.at(-1).text.match(/切换 (\d)/)[1]; await sleep(8000); assert.equal(sent.length, next.i); console.log('✔ 只说一次');
     const app = spawn(path.join(fakeBin, 'claude.exe'), [], { stdio: ['pipe', 'ignore', 'ignore'] }); app.on('exit', () => app.gone = true); open('a1', '剪视频', 'idle', app.pid);
-    msg(`切换 ${n}`); await next('按编号切过去', /^已切换到“剪视频”/); msg('加个片头'); await next('接着做', /^【AI】接上了/); assert(app.gone); assert.equal(fs.readFileSync(path.join(fakeBin, 'window.txt'), 'utf8'), '没设'); console.log('✔ 电脑上的项目不自动压缩');
+    msg(`切换 ${n}`); await next('按编号切过去', /^已切换到“剪视频”/); msg('加个片头'); await next('接着做', /^【AI】接上了/); assert(app.gone);
     write('a2', '写文章', say('又写了一篇')); open('a2', '写文章', 'busy'); await sleep(6000); msg('切换 写文章'); await next('切到正忙的', /^已切换到“写文章”，电脑上还在做/); open('a2', '写文章', 'idle'); await next('盯着的那份说', /^【电脑上：写文章】\n这一轮做完了[^]*直接回我就能接着做/); await sleep(12000); assert.equal(sent.length, next.i); console.log('✔ 切过去的不重复说');
     fs.rmSync(path.join(home, 'sessions', 'a3.json')); await next('没做完就关了', /^【电脑上：做表格】\n还没做完，电脑上就把它关了/);
     msg('设置'); await next('设置里看得到', /离开电脑：开，/); assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8')).away, 'filehelper');
@@ -1108,19 +1161,31 @@ if (!only) {
     talks: { sessionId: crypto.randomUUID(), acc: 'boss', alts: [{ wxid: 'alt', name: '我的小号' }], groups: [] },
     admin: { acc: 'boss', alts: [{ wxid: 'alt', name: '我的小号' }], groups: [{ wxid: GROUP, name: '测试群' }] },
     extra: { acc: 'boss', alts: [{ wxid: 'alt', name: '我的小号' }], jobs: [{ key: 'filehelper', text: '交水费', next: Date.now() - 600000 }, { key: 'filehelper', text: '喝水', time: new Date(Date.now() - 7200000).toLocaleTimeString('sv').slice(0, 5), days: [], next: Date.now() - 7200000 }, { key: 'gone', text: '不该发', next: Date.now() - 1000 }].map(j => ({ ...j, reply: j.key, priv: j.key, remind: true })) },
-    view: { acc: 'boss', alts: [{ wxid: 'alt', name: '我的小号' }, { wxid: 'alt2', name: '小号二' }], groups: [{ wxid: GROUP, name: '测试群' }], admins: ['alt2'], alerts: ['开会', '快递'], anywhere: { private: true, groups: false, prefix: '#' }, chatAi: [{ wxid: GROUP, engine: 'claude', model: 'sonnet', effort: 'low' }] },
-    notify: { acc: 'boss', workDir: dataDir, memory: { on: false, dir: '' } },
+    view: { acc: 'boss', guided: false, quiet: { on: true, from: '23:00', to: '08:00', pass: ['ask', 'job', 'trouble'] }, programs: [{ name: '备份', to: ['filehelper'], pass: false }, { name: 'nas', label: '家里的 NAS', to: ['alt'], pass: true }], notes: { filehelper: ['喝美式，不加糖'] }, jobs: [{ text: '早报', brief: { city: '杭州', weather: true, topics: 'AI', yesterday: true, held: true, feed: true, ideas: true }, time: '08:00', days: [] }, { text: '该交周报了', remind: true, time: '09:30', days: [1, 3] }].map(j => ({ key: 'filehelper', reply: 'filehelper', priv: 'filehelper', next: Date.now() + 7200000, ...j })), alts: [{ wxid: 'alt', name: '我的小号' }, { wxid: 'alt2', name: '小号二' }], groups: [{ wxid: GROUP, name: '测试群' }], admins: ['alt2'], alerts: ['开会', '快递'], anywhere: { private: true, groups: false, prefix: '#' }, chatAi: [{ wxid: GROUP, engine: 'claude', model: 'sonnet', effort: 'low' }] },
+    notify: { acc: 'boss', notifyTo: ['alt'], workDir: dataDir, memory: { on: false, dir: '' } },
     desk: { acc: 'boss', workDir: dataDir, memory: { on: false, dir: '' } },
     away: { acc: 'boss', workDir: dataDir, memory: { on: false, dir: '' } },
     safe: { acc: 'boss', alts: [{ wxid: 'alt', name: '我的小号' }], trigger: { prefix: '#', at: true, priv: true }, workDir: dataDir, memory: { on: false, dir: '' } },
+    v3: { acc: 'boss', autoNote: { on: true, push: true }, workDir: dataDir, memory: { on: false, dir: path.join(dataDir, 'mem') }, idle: 0.05, sessions: { filehelper: 'old-1' }, sizes: { filehelper: { n: 170000, t: 0 } }, jobs: [{ key: 'filehelper', reply: 'filehelper', priv: 'filehelper', text: '早报', brief: { city: '杭州', weather: true, topics: 'AI', yesterday: true, held: true, feed: true, ideas: true }, time: '08:00', days: [], next: Date.now() + 40000 }] },
+    v3real: { acc: 'boss', autoNote: { on: true, push: false }, workDir: dataDir, memory: { on: false, dir: path.join(fs.realpathSync.native(dataDir), 'mem') }, idle: 0.05, compact: 1 },
+    v3b: { acc: 'boss', alts: [{ wxid: 'alt', name: '我的小号' }], workDir: dataDir, memory: { on: false, dir: '' }, sessions: { filehelper: 'old-1' }, sizes: { filehelper: { n: 250000, t: Date.now() } } },
     cue: { acc: 'boss', alts: [{ wxid: 'alt', name: '我的小号' }], trigger: { prefix: '#', at: true }, workDir: dataDir, memory: { on: false, dir: '' } },
     formats: { acc: 'boss', memory: { on: false, dir: '' } },
     auto: { acc: 'boss', alts: [{ wxid: 'alt', name: '我的小号' }], wrap: { prefix: '【AI】', suffix: '\n{模型} · 强度{强度}' }, tts: 'D:\\Remotion', voiced: { alt: true }, memory: { on: true, dir: '' } },
     repeat: { acc: 'boss', jobs: [['f3', '陈师傅装修', '不该发', 0, -600000], ['f0', '林小满', '在吗', 9, 2000], ['f1', '周经理', '红包还没领哦', 3, 9000], ['f4', '表姐', '红包还没领哦', 0, 9000]].map(([to, name, text, done, wait]) => ({ key: 'filehelper', reply: 'filehelper', priv: 'filehelper', text, remind: true, to, toName: `“${name}”`, every: 30, times: 10, done, next: Date.now() + wait })) },
     flaky: { acc: 'boss', ai: { engine: 'workbuddy', model: '', effort: '' } },
   }[only];
-  if (only !== 'fresh') fs.writeFileSync(path.join(dataDir, 'state.json'), JSON.stringify({ workDir: 'D:\\Users\\Administrator\\Desktop\\Claude outputs', memory: { on: true, dir: 'D:\\AI-Memory' }, ai: AI, trigger: { prefix: '#', at: true, priv: false }, ...start }));
+  if (only !== 'fresh') fs.writeFileSync(path.join(dataDir, 'state.json'), JSON.stringify({ workDir: 'D:\\Users\\Administrator\\Desktop\\Claude outputs', memory: { on: true, dir: 'D:\\AI-Memory' }, autoNote: { on: false, push: false } /* 不许往真的记忆文件夹里写 */, ai: AI, trigger: { prefix: '#', at: true, priv: false }, ...start }));
   if (FAKED) makeFakeClaude();
+  if (only === 'v3real') { // 照着真的记忆文件夹摆一个空的
+    const mem = path.join(dataDir, 'mem'); fs.mkdirSync(path.join(mem, 'memory'), { recursive: true }); fs.writeFileSync(path.join(mem, '索引.md'), '# 索引\n\n每个专题一条，一两句现状，加上专题路径。\n\n## 家里\n\n（还没有）\n'); fs.writeFileSync(path.join(mem, 'memory', 'README.md'), '# 写法\n\n一个专题一个文件：`<专题名>.md`，写清楚日期、根因、关键参数、结果。写完同步更新上一层的 `索引.md`。\n');
+  }
+  if (only === 'v3') { // 一个用 git 管的记忆文件夹，里面有一份别人没提交的；一开始压缩就很慢
+    const mem = path.join(dataDir, 'mem'), git = args => execSync(`git ${args}`, { cwd: mem }); fs.mkdirSync(path.join(mem, 'memory'), { recursive: true }); fs.writeFileSync(path.join(mem, '索引.md'), '# 索引\n');
+    git('init -q'); git('config user.email t@example.com'); git('config user.name t'); git('add -A'); git('commit -qm 开始'); fs.writeFileSync(path.join(mem, '别人的.md'), 'x');
+    fs.writeFileSync(path.join(fakeBin, 'slow.txt'), ''); fs.writeFileSync(path.join(fakeBin, 'rule-0.txt'), `写今天的早报\n${JSON.stringify('▎天气\n晴')}`);
+    fs.writeFileSync(path.join(dataDir, 'stickers.json'), JSON.stringify([{ id: 1, key: 'abc', xml: '<msg><emoji md5="abc"/></msg>', what: '猫猫大笑', tries: 1, t: 1 }]));
+  }
   if (only === 'safe') { // 设置写了一半，有备份；用量也坏了，没备份；上次有两件没做完；旧日志里有密码（编的）
     const f = n => path.join(dataDir, n), id = `${Date.now() - 86400000}-abcdef`; fs.renameSync(f('state.json'), f('state.json.bak')); fs.writeFileSync(f('state.json'), '{"acc":"bo'); fs.writeFileSync(f('usage.json'), '');
     fs.writeFileSync(f('doing.json'), JSON.stringify([{ to: 'filehelper', where: '', text: '把三个视频剪好', slot: 'filehelper', id: 'old-1' }, { to: 'filehelper', where: '“我的小号”在群“测试群”里', text: '查天气' }, { to: 'alt', where: '', text: '写首诗' }]));
@@ -1129,12 +1194,15 @@ if (!only) {
   if (only === 'view') { // 编一些用量和运行记录，好看出界面的样子
     const day = i => new Date(Date.now() - i * 86400000).toLocaleDateString('sv'), use = n => ({ n, in: n * 21000, out: n * 420 });
     fs.writeFileSync(path.join(dataDir, 'usage.json'), JSON.stringify(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [day(i), i % 6 === 5 ? {} : { filehelper: use(3 + i * 7 % 11), alt: use(1 + i * 5 % 7), [GROUP]: use(1 + i * 3 % 9), 'f1|me': use(1), ...(i % 4 ? {} : { 'workbuddy:filehelper': use(2) }) }]))));
-    fs.writeFileSync(path.join(dataDir, 'runs.json'), JSON.stringify(Array.from({ length: 70 }, (_, i) => ({ t: Date.now() - (70 - i) * 5400000, chat: ['文件传输助手', '我的小号', '“我的小号”在群“测试群”里', '大号在周经理的聊天里'][i % 4], ai: 'Claude · 默认模型（Opus 5.6） · 默认强度', ms: 4000 + i * 2700, in: 21000, out: 420, end: i % 17 === 3 ? 'fail' : i % 23 === 7 ? 'stop' : 'ok', ...(i % 17 === 3 && { error: '这个模型不在会员额度里，要另外买额度' }), ...(i > 67 && { id: `${Date.now() - (70 - i) * 5400000}-00000${i - 60}` }) }))));
+    fs.writeFileSync(path.join(dataDir, 'runs.json'), JSON.stringify(Array.from({ length: 70 }, (_, i) => ({ t: Date.now() - (70 - i) * 5400000, chat: ['文件传输助手', '我的小号', '“我的小号”在群“测试群”里', '大号在周经理的聊天里'][i % 4], ai: 'Claude · 默认模型（Opus 5.6） · 默认强度', ms: 4000 + i * 2700, in: 21000, out: 420, cost: { boot: 2100, think: 2000 + i * 1500, tool: i * 1100, send: 700 }, end: i % 17 === 3 ? 'fail' : i % 23 === 7 ? 'stop' : 'ok', ...(i % 17 === 3 && { error: '这个模型不在会员额度里，要另外买额度' }), ...(i > 67 && { id: `${Date.now() - (70 - i) * 5400000}-00000${i - 60}` }) }))));
+    const ago = m => Date.now() - m * 60000, note = (m, kind, text, state, o) => ({ id: `${ago(m)}-n`, t: ago(m), kind, to: 'filehelper', text, state, ...o });
+    fs.writeFileSync(path.join(dataDir, 'notices.json'), JSON.stringify([note(300, 'program', '【通知】备份完成，用了 12 分钟', 'sent', { from: '备份' }), note(200, 'program', '【通知】到价了：目标 100', 'failed', { from: '盯盘', to: 'alt', error: '微信没成功（超时）' }), note(90, 'desktop', '【电脑上：写文章】\n这一轮做完了。', 'held'), note(20, 'program', '【通知】没人要的', 'off', { from: '测速', to: '' })]));
+    fs.writeFileSync(path.join(dataDir, 'learned.json'), JSON.stringify([{ id: '1-a', t: ago(500), key: 'filehelper', text: '喝美式，不加糖' }, { id: '2-b', t: ago(400), key: 'filehelper', text: '咖啡机漏水是垫圈老化，写在咖啡机.md', files: [], problem: '已经提交在本机，还没推送上去，下次一起推' }]));
     const dir = path.join(dataDir, '步骤日志'), id = JSON.parse(fs.readFileSync(path.join(dataDir, 'runs.json'))).at(-1).id, t = Number(id.split('-')[0]); fs.mkdirSync(dir);
     fs.writeFileSync(path.join(dir, `${new Date(t).toLocaleDateString('sv')}.jsonl`), [['收到：帮我把桌面的视频压缩一下'], ['先回了一句收到'], ['找桌面上的视频', 'ls Desktop/*.mp4'], ['压缩第 1 个视频', 'ffmpeg -i Desktop/a.mp4 -crf 28 a-small.mp4'], ['“压缩第 1 个视频”没做成', 'No such file or directory'], ['中途收到：画质别太低（按这个调整）'], ['做完了，回答：压缩好了，三个都在桌面']].map(([say, raw], i) => JSON.stringify({ id, t: t + i * 7000, say, raw })).join('\n') + '\n');
   }
   // fresh：假装是一台没装 Claude 的新电脑
-  const fresh = only === 'fresh' ? { USERPROFILE: dataDir, APPDATA: dataDir, PATH: `${path.dirname(process.execPath)};C:\\Windows\\System32` } : ['notify', 'desk', 'cue', 'safe', 'away'].includes(only) ? { USERPROFILE: dataDir } : only === 'bigfile' ? { APPDATA: path.join(dataDir, 'appdata') } : {};
+  const fresh = only === 'fresh' ? { USERPROFILE: dataDir, APPDATA: dataDir, PATH: `${path.dirname(process.execPath)};C:\\Windows\\System32` } : ['notify', 'desk', 'cue', 'safe', 'away', 'v3', 'v3b'].includes(only) ? { USERPROFILE: dataDir } : only === 'bigfile' ? { APPDATA: path.join(dataDir, 'appdata') } : {};
   if (only === 'bigfile') { const d = path.join(dataDir, 'appdata', 'Tencent', 'xwechat', 'config'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'a.ini'), path.join(fs.realpathSync.native(dataDir), '微信存储')); }
   if (only === 'flaky') {
     const bin = path.join(dataDir, 'node_modules', '@tencent-ai', 'codebuddy-code', 'bin'); fs.mkdirSync(bin, { recursive: true }); fs.writeFileSync(path.join(bin, 'codebuddy'), FAKE);
@@ -1150,7 +1218,7 @@ if (!only) {
     await sleep(10000);
     assert.equal(sent.length, total); console.log('✔ 自己的回复没有触发循环');
     if (only !== 'account') assert(sent.every(m => m.acc_wxid === 'boss'));
-    if (!['safe', 'cue', 'notify', 'quote', 'human', 'report', 'repeat', 'notes', 'extra', 'follow', 'v2', 'v2run', 'history', 'alt', 'settings', 'talks', 'admin', 'files', 'receive', 'operate', 'tools', 'risky', 'admins', 'direct', 'model', 'workbuddy', 'account'].includes(only)) { assert(sent.every(m => m.chat === 'filehelper')); console.log('✔ 所有回复只发到文件传输助手'); }
+    if (!['v3b', 'safe', 'cue', 'notify', 'quote', 'human', 'report', 'repeat', 'notes', 'extra', 'follow', 'v2', 'v2run', 'history', 'alt', 'settings', 'talks', 'admin', 'files', 'receive', 'operate', 'tools', 'risky', 'admins', 'direct', 'model', 'workbuddy', 'account'].includes(only)) { assert(sent.every(m => m.chat === 'filehelper')); console.log('✔ 所有回复只发到文件传输助手'); }
   } catch (e) { failed = true; console.error('✘', e.message); }
 
   const ps = `(Get-CimInstance Win32_Process -Filter 'ParentProcessId=${bot.pid}' | Where-Object Name -eq 'node.exe').ProcessId`;

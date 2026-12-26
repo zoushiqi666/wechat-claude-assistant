@@ -11,79 +11,140 @@
   html { scrollbar-gutter: stable; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.6 "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
-  h1 { font-size: 28px; line-height: 1.35; margin: 0; }
+  h1 { font-size: 20px; line-height: 1.4; margin: 0; }
   h2 { font-size: 15px; margin: 0; }
   p { margin: 2px 0 0; color: var(--dim); }
   code { background: var(--in); border-radius: 5px; padding: 1px 5px; }
-  .shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 28px; max-width: 1320px; margin: 0 auto; padding: 20px 24px; }
+  .shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 20px; max-width: 1180px; margin: 0 auto; padding: 14px 18px; }
 
-  aside { position: sticky; top: 20px; height: calc(100vh - 40px); min-height: 640px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 22px 16px 16px; display: flex; flex-direction: column; gap: 18px; }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
-  .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--main); color: var(--on); display: grid; place-items: center; flex: none; }
-  .brand b { font-size: 17px; }
-  .tag { background: var(--in); color: var(--dim); border-radius: 99px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
-  .brand small { display: block; color: var(--dim); }
+  aside { position: sticky; top: 14px; height: calc(100vh - 28px); min-height: 480px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 10px 10px; display: flex; flex-direction: column; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--main); color: var(--on); display: grid; place-items: center; flex: none; }
+  .brand b { display: block; font-size: 15px; line-height: 1.3; }
+  .brand small { display: block; color: var(--dim); font-size: 12px; line-height: 1.3; }
   nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; overflow-y: auto; scrollbar-width: thin; }
-  nav button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; padding: 9px 14px; border-radius: 99px; color: var(--dim); font-size: 15px; }
+  nav button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; padding: 7px 12px; border-radius: 10px; color: var(--dim); font-size: 14px; }
   nav button:hover { background: var(--in); }
   nav button[aria-selected=true] { background: var(--soft); color: var(--main); font-weight: 700; }
   nav button span { flex: 1 0 auto; }
   nav small { background: var(--in); border-radius: 99px; padding: 0 8px; font-size: 12px; font-weight: 400; color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   svg.i { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .host { margin-top: auto; background: var(--in); border-radius: 16px; padding: 12px 16px; font-size: 13px; }
+  .host { margin-top: auto; background: var(--in); border-radius: 12px; padding: 10px 12px; font-size: 12px; }
   .host div { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); }
   .host div > :last-child { color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .host .state { color: var(--text); font-weight: 700; font-size: 14px; }
+  .host .state { color: var(--text); font-weight: 700; font-size: 13px; }
   .dot::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 8px; }
   .dot.off::before { background: var(--bad); }
   .host select { padding: 0; border: 0; background: none; width: auto; max-width: 150px; }
 
-  main { min-width: 0; padding-bottom: 90px; }
-  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 6px 0 22px; }
-  .crumb { color: var(--main); }
+  main { min-width: 0; padding-bottom: 70px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; min-height: 34px; }
   .top .btns { align-items: center; }
-  .pill { border-radius: 99px; padding: 6px 14px; background: var(--okbg); color: var(--ok); }
+  .pill { border-radius: 99px; padding: 3px 12px; font-size: 13px; background: var(--okbg); color: var(--ok); }
   .pill.dirty { background: var(--warn); color: var(--warntext); }
-  .panel { display: grid; gap: 18px; min-width: 0; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 20px 22px; min-width: 0; display: grid; gap: 14px; align-content: start; }
-  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .cols.wide { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .split { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; }
+  .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 30px; }
+  .head > .seg, .head > .right, .head > button:not(.q):last-child { margin-left: auto; }
+  .head h2 { min-width: 0; overflow-wrap: anywhere; }
+  .dim { color: var(--dim); }
+  .bad { color: var(--bad); }
+  .center { justify-self: center; }
 
-  input[type=text], input[type=password], input[type=search], input[type=number], select, textarea { width: 100%; font: inherit; color: inherit; background: var(--in); border: 1px solid var(--line); border-radius: 12px; padding: 8px 13px; }
+  /* 一行一个设置：左边名字，右边控件 */
+  .set { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 34px; }
+  .set + .set, .rows + .set, .cards + .set, .btns + .set { border-top: 1px solid var(--line); padding-top: 10px; }
+  .set > :first-child { min-width: 0; }
+  .set i { display: block; font-style: normal; font-size: 12px; line-height: 1.4; color: var(--dim); }
+  label.set, .set.quiet label { cursor: pointer; }
+  .set > select, .set > input[type=text], .set > input[type=number] { width: 220px; flex: none; }
+  .set .unit { display: flex; align-items: center; gap: 8px; flex: none; color: var(--dim); }
+  .set .unit input { color: var(--text); }
+  .set .unit input[type=number] { width: 92px; }
+  .set .ctl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .set .ctl select { width: auto; max-width: 300px; }
+  .set.quiet { flex-wrap: wrap; }
+  .set.quiet label { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+  .q { width: 17px; height: 17px; padding: 0; margin: 0 0 0 5px; border-radius: 50%; font-size: 11px; line-height: 15px; text-align: center; color: var(--dim); background: var(--in); vertical-align: 1px; }
+  .head .q { margin-left: -3px; }
+  .q::before { content: "?"; }
+  #help { position: fixed; z-index: 9; max-width: min(320px, 90vw); background: var(--text); color: var(--card); border-radius: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.55; box-shadow: 0 6px 20px rgb(16 24 40 / .2); pointer-events: none; }
+
+  #chatList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0 -6px; max-height: 560px; overflow-y: auto; }
+  #chatList button { display: flex; align-items: center; gap: 9px; text-align: left; border: 0; background: none; border-radius: 10px; padding: 6px 8px; min-width: 0; }
+  #chatList button:hover { background: var(--in); }
+  #chatList button[aria-selected=true] { background: var(--soft); }
+  #chatList .pic { width: 30px; height: 30px; }
+  .guide { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; counter-reset: n; }
+  .guide li { counter-increment: n; background: var(--in); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; justify-items: start; }
+  .guide li b::before { content: counter(n) ". "; color: var(--main); }
+  .guide p { font-size: 13px; }
+  .kinds th:not(:first-child), .kinds td:not(:first-child) { text-align: center; width: 86px; }
+  .kinds th, .kinds td { padding: 6px 4px; vertical-align: middle; }
+  .kinds.off td:last-child, .kinds.off th:last-child { opacity: .4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); border-radius: 99px; padding: 2px 11px; font-size: 13px; cursor: pointer; color: var(--dim); }
+  .chip:has(input:checked) { border-color: var(--main); background: var(--soft); color: var(--main); }
+  .chip:has(:focus-visible) { outline: 2px solid var(--main); outline-offset: 2px; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .program { display: grid; gap: 6px; padding: 8px 0; }
+  .program + .program { border-top: 1px solid var(--line); }
+  .program .sub { font-size: 12px; color: var(--dim); }
+  .program .head input[type=text] { width: 140px; }
+  .copy { padding: 8px 10px; border-radius: 8px; background: var(--bg); user-select: all; overflow-wrap: anywhere; }
+  #addProgram { margin-top: 8px; }
+  .program label.pass { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--dim); cursor: pointer; }
+  .said { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .said.open { display: block; }
+  .item { display: flex; align-items: flex-start; gap: 10px; padding: 8px; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .item > time { flex: none; width: 84px; color: var(--dim); font-size: 13px; }
+  .item > div:not(.btns) { flex: 1; min-width: 0; }
+  .item .sub { color: var(--dim); font-size: 12px; }
+  .item button, .head button:not(.q) { padding: 3px 12px; font-size: 13px; }
+  #notices { max-height: 460px; overflow-y: auto; }
+  #jobForm { display: grid; gap: 12px; margin-top: 12px; }
+  #jobPlain, #jobBrief { display: grid; gap: 10px; }
+  #jobError { margin: 0; color: var(--bad); }
+
+  input[type=text], input[type=password], input[type=search], input[type=number], input[type=time], input[type=datetime-local], select, textarea { width: 100%; font: inherit; color: inherit; background: var(--in); border: 1px solid var(--line); border-radius: 10px; padding: 5px 11px; }
+  input[type=time], input[type=datetime-local] { width: auto; }
   textarea { resize: vertical; }
   input:disabled, select:disabled { opacity: .5; }
   .field { display: grid; gap: 5px; }
+  .field > label { justify-self: start; }
   .line { display: flex; gap: 10px; align-items: center; }
   .line > label { flex: 1; min-width: 0; display: grid; gap: 5px; }
   #apiForm { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
   #apiBox { display: grid; gap: 14px; }
   #apiFound { max-height: 236px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
   #apiFound .row { cursor: pointer; }
-  .using { background: var(--okbg); color: var(--ok); border-radius: 12px; padding: 9px 14px; margin: 0; }
-  .check { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 700; font-size: 15px; cursor: pointer; }
-  .check input { appearance: none; width: 40px; height: 22px; border-radius: 99px; background: var(--dim); opacity: .55; margin: 0; flex: none; position: relative; cursor: pointer; transition: background .15s; }
-  .check input::after { content: ""; position: absolute; inset: 3px auto auto 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
-  .check input:checked { background: var(--main); opacity: 1; }
-  .check input:checked::after { transform: translateX(18px); }
-  .note { background: var(--warn); color: var(--warntext); border-radius: 12px; padding: 9px 14px; margin: 0; }
+  .using { background: var(--okbg); color: var(--ok); border-radius: 99px; padding: 2px 12px; font-size: 13px; margin-left: auto; }
+  .sw { appearance: none; width: 36px; height: 20px; border-radius: 99px; background: var(--dim); opacity: .55; margin: 0; flex: none; position: relative; cursor: pointer; transition: background .15s; }
+  .sw::after { content: ""; position: absolute; inset: 3px auto auto 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .sw:checked { background: var(--main); opacity: 1; }
+  .sw:checked::after { transform: translateX(16px); }
+  .sw:disabled { opacity: .35; cursor: default; }
+  .note { background: var(--warn); color: var(--warntext); border-radius: 10px; padding: 7px 12px; margin: 0; font-size: 13px; }
 
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-  .card { display: block; border: 1px solid var(--line); border-radius: 14px; padding: 13px 16px; cursor: pointer; }
+  .card { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 9px 13px; cursor: pointer; font-size: 13px; }
   .card:has(input:checked) { border-color: var(--main); background: var(--soft); }
   .card:has(input:disabled) { cursor: default; opacity: .65; }
-  .card b { font-size: 15px; }
+  .card b { font-size: 14px; }
   .card input, .seg input { position: absolute; opacity: 0; pointer-events: none; }
   .card:has(:focus-visible), .seg label:has(:focus-visible) { outline: 2px solid var(--main); outline-offset: 2px; }
-  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--in); border-radius: 99px; padding: 4px; justify-self: start; }
-  .seg label { padding: 4px 15px; border-radius: 99px; cursor: pointer; color: var(--dim); }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--in); border-radius: 99px; padding: 3px; justify-self: start; }
+  .seg label { padding: 2px 13px; font-size: 13px; border-radius: 99px; cursor: pointer; color: var(--dim); }
   .seg label:has(input:checked) { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgb(16 24 40 / .14); }
 
-  .strip { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
-  .strip .seg { margin-left: auto; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
-  .tile { gap: 4px; position: relative; }
-  .tile > span { color: var(--dim); }
-  .tile strong { font-size: 30px; line-height: 1.35; }
-  .tile svg.i { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; padding: 9px; background: var(--in); border-radius: 12px; color: var(--main); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .tile { display: grid; background: var(--in); border-radius: 12px; padding: 9px 14px; }
+  .tile > span { color: var(--dim); font-size: 13px; }
+  .tile strong { font-size: 22px; line-height: 1.4; }
   .chart { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; position: relative; }
   .ticks { display: flex; flex-direction: column; justify-content: space-between; height: 190px; margin: -9px 0; color: var(--dim); font-size: 12px; text-align: right; box-sizing: content-box; }
   .plot { height: 172px; margin-top: 0; display: flex; background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; }
@@ -100,7 +161,7 @@
   .rank i { grid-column: 1 / -1; height: 6px; border-radius: 0 4px 4px 0; background: var(--main); min-width: 3px; }
   .wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--dim); font-weight: 400; white-space: nowrap; }
   td.nw { white-space: nowrap; }
   td.two { white-space: pre; }
@@ -113,11 +174,11 @@
   td.ok { color: var(--ok); } td.fail { color: var(--bad); min-width: 140px; } td.stop { color: var(--dim); }
 
   .list { height: 340px; overflow-y: auto; margin: 0 -8px; }
-  .row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 10px; }
   label.row { cursor: pointer; }
   label.row:hover { background: var(--in); }
   label.row:has(input:checked) { background: var(--soft); }
-  .row input[type=checkbox] { accent-color: var(--main); width: 16px; height: 16px; margin: 0; flex: none; }
+  .row input[type=checkbox], .pass input { accent-color: var(--main); width: 16px; height: 16px; margin: 0; flex: none; }
   .row select { width: auto; flex: none; max-width: 210px; }
   .pic { width: 34px; height: 34px; border-radius: 10px; flex: none; background: var(--in); object-fit: cover; display: grid; place-items: center; color: var(--dim); }
   .who { min-width: 0; flex: 1; }
@@ -125,9 +186,7 @@
   .who .sub { color: var(--dim); font-size: 12px; line-height: 1.4; }
   .rows { margin: 0 -8px; }
   .rows .row + .row { border-top: 1px solid var(--line); border-radius: 0; }
-  #chosen .admin { display: flex; align-items: center; gap: 6px; flex: none; cursor: pointer; }
-  #chosen .admin:has(input:disabled) { opacity: .5; cursor: default; }
-  #chosen button { padding: 3px 12px; }
+
   .list details { border-bottom: 1px solid var(--line); }
   .list summary { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; align-items: center; padding: 9px 8px; background: var(--card); cursor: pointer; font-weight: 700; list-style: none; }
   .list summary::before { content: "▸"; color: var(--dim); width: 12px; flex: none; }
@@ -135,22 +194,23 @@
   summary .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   summary .count { flex: none; font-weight: 400; font-size: 12px; color: var(--dim); }
   .more > summary { cursor: pointer; color: var(--dim); }
+  .more[open] > summary { margin-bottom: 8px; }
   .empty { padding: 20px 8px; text-align: center; color: var(--dim); }
   .skill { border: 1px solid var(--line); border-radius: 14px; padding: 12px 15px; min-width: 0; }
   .skill p { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
-  .chat { background: var(--in); border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+  .chat { background: var(--in); border-radius: 12px; padding: 10px; display: grid; gap: 6px; }
   .chat div { max-width: 85%; border-radius: 12px; padding: 8px 13px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); justify-self: start; }
   .chat .me { justify-self: end; background: var(--soft); }
 
   #bar { position: fixed; z-index: 2; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 92vw; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 28px rgb(16 24 40 / .18); padding: 10px 12px 10px 20px; display: flex; align-items: center; gap: 18px; }
   #status { min-width: 0; overflow-wrap: anywhere; }
   #status.bad { color: var(--bad); }
-  button { font: inherit; border-radius: 99px; padding: 7px 18px; border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer; flex: none; }
+  button { font: inherit; border-radius: 99px; padding: 5px 16px; border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer; flex: none; }
   button:hover { background: var(--in); }
   button.main { background: var(--main); border-color: var(--main); color: var(--on); }
   button:disabled { opacity: .5; cursor: default; }
-  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   #bar .btns { flex: none; }
   dialog { width: min(560px, 92vw); border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--text); padding: 20px; }
   dialog::backdrop { background: rgb(0 0 0 / .4); }
@@ -166,118 +226,104 @@
     nav { display: flex; flex-wrap: wrap; }
     nav button { width: auto; padding: 6px 12px; font-size: 14px; gap: 7px; }
     nav small { display: none; }
-    .strip .seg { margin-left: 0; }
-    .row { flex-wrap: wrap; }
+    .split, .cols.wide { grid-template-columns: minmax(0, 1fr); }
+    #chatList { max-height: 260px; }
+    .row, .set, .item { flex-wrap: wrap; }
   }
 </style>
 </head>
 <body>
 <div class="shell">
   <aside>
-    <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></div><div><b>Claude 助手</b><span class="tag" id="version"></span><small>微信里的 AI</small></div></div>
+    <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></div><div><b>Claude 助手</b><small id="version"></small></div></div>
     <nav role="tablist" aria-label="设置分类" id="nav"></nav>
     <div class="host">
       <div class="state"><span class="dot off" id="online">正在连接</span></div>
       <div><span>大号</span><span id="account">读取中</span></div>
-      <div><span>正在处理 / 排队</span><b id="busy">0 / 0</b></div>
+      <div><span>在做 / 排队</span><b id="busy">0 / 0</b></div>
     </div>
   </aside>
   <main>
     <div class="top">
-      <div><div class="crumb" id="crumb"></div><h1 id="title"></h1><p id="about"></p></div>
+      <h1 id="title"></h1>
       <div class="btns"><span class="pill" id="pill" hidden></span><button id="reload">刷新</button></div>
     </div>
     <section id="wait" hidden><p>正在读取微信……</p></section>
 
-    <div class="panel" data-panel="dash" role="tabpanel">
-      <section><div class="strip"><b>用了多少</b><span id="todayText"></span><div class="seg" id="period" role="radiogroup" aria-label="看哪段时间"></div></div></section>
-      <div class="tiles" id="tiles"></div>
-      <section>
-        <div><h2>每天回答了几次</h2><p id="chartNote"></p></div>
-        <div class="chart" id="chart"><div class="ticks" id="ticks"></div><div class="plot" id="plot"></div><div class="days" id="days"></div><div id="tip" hidden></div></div>
-        <details class="more"><summary>看表格</summary><div class="wrap"><table id="dayTable"></table></div></details>
+    <div class="panel" data-panel="home" role="tabpanel">
+      <section id="guide" hidden>
+        <div class="head"><h2>第一次用，三步就好</h2><button id="guided">知道了，收起来</button></div>
+        <ol class="guide">
+          <li><b>谁能用</b><p>你自己在手机的“文件传输助手”里发消息就能用。想让自己的小号、群也能用，再去加。</p><button data-go="chats">加小号或群</button></li>
+          <li><b>用哪个 AI</b><p id="guideAi">正在看这台电脑上装了哪些……</p><button data-go="model">换一个</button></li>
+          <li><b>发一条试试</b><p id="guideHello">点一下，它会在文件传输助手里先跟你打个招呼，你在手机上回它一句。</p><button class="main" id="hello">发一条试试</button></li>
+        </ol>
       </section>
-      <section><div><h2>哪个聊天用得多</h2><p>按回答次数排。</p></div><div class="rank" id="rank"></div></section>
+      <section>
+        <div class="head"><h2>用了多少</h2><span class="dim" id="todayText"></span><div class="seg" id="period" role="radiogroup" aria-label="看哪段时间"></div></div>
+        <div class="tiles" id="tiles"></div>
+      </section>
+      <div class="cols wide">
+        <section>
+          <div class="head"><h2>每天回答了几次</h2><button class="q" data-help="按这台电脑的时间算。token 含重复读的上下文，不是会员额度的余量。"></button></div>
+          <div class="chart" id="chart"><div class="ticks" id="ticks"></div><div class="plot" id="plot"></div><div class="days" id="days"></div><div id="tip" hidden></div></div>
+          <details class="more"><summary>看表格</summary><div class="wrap"><table id="dayTable"></table></div></details>
+        </section>
+        <section><h2>哪个聊天用得多</h2><div class="rank" id="rank"></div></section>
+      </div>
+      <section>
+        <div class="head"><h2>运行记录</h2><button class="q" data-help="留 30 天，只存在这台电脑上。点“看步骤”能看到时间花在哪、每一步做了什么。聊天内容只记开头 50 个字，像密码的会遮掉。"></button><div class="seg" id="runFilter" role="radiogroup" aria-label="看哪些"></div></div>
+        <div class="wrap"><table id="runTable"></table></div>
+        <button id="moreRuns" class="center" hidden>再看 50 条</button>
+      </section>
     </div>
 
-    <div class="panel" data-panel="people" role="tabpanel">
-      <section>
-        <div><h2>已选的小号</h2><p>选中的号能指挥这台电脑，请只选你自己的号。私聊大号的每个号各聊各的。</p></div>
-        <div id="chosen" class="rows"></div>
-        <p class="note">管理员能读整台电脑、用大号的微信收发消息和收退转账、改这里的设置，它要做的事由它自己同意。文件传输助手一直是管理员。小号要私聊大号才有这些权限，在群里没有。</p>
-      </section>
-      <div class="cols">
+    <div class="panel" data-panel="chats" role="tabpanel">
+      <div class="split">
+        <section class="side">
+          <div class="head"><h2>能用它的</h2><button id="add" aria-expanded="false" aria-controls="adder">加小号或群</button></div>
+          <div id="chatList" role="listbox" aria-label="选一个聊天"></div>
+        </section>
+        <section id="detail">
+          <div class="head"><h2 id="chatName"></h2><span class="dim" id="chatSub"></span><div class="btns right"><button id="openTalk" title="和微信里是同一条对话，两边都能接着聊">在桌面版打开</button><button id="dropChat">移除</button></div></div>
+          <label class="set" id="adminRow"><span>管理员<button type="button" class="q" data-help="管理员能读整台电脑、用大号的微信收发消息、改这里的设置，它要做的事由它自己同意。小号要私聊大号才有这些权限，在群里没有。不是大号好友的当不了。"></button></span><input type="checkbox" class="sw" id="chatAdmin"></label>
+          <div class="set" id="chatAiRow"><span>用的模型</span><div class="ctl"><select id="chatModel" aria-label="这个聊天用的模型"></select><select id="chatEffort" aria-label="这个聊天的思考强度"></select></div></div>
+          <label class="set" id="limitAltRow"><span>每天最多回答几次<button type="button" class="q" data-help="免得额度被一个聊天用光。用完了会提示，第二天恢复，留空就是不限。所有小号共用这个数字，管理员不受限。"></button><i>每个小号都是这个数</i></span><input type="number" id="limitAlt" min="0" max="10000" placeholder="不限"></label>
+          <label class="set" id="limitGroupRow"><span>每天最多回答几次<button type="button" class="q" data-help="免得额度被一个群用光。用完了会提示，第二天恢复，留空就是不限。所有群共用这个数字。"></button><i>每个群都是这个数</i></span><input type="number" id="limitGroup" min="0" max="10000" placeholder="不限"></label>
+          <div class="field"><label for="persona">人设<button type="button" class="q" data-help="只改说话的口气，不改权限。留空就是原来的样子。"></button></label><textarea id="persona" rows="2" maxlength="500" placeholder="例如：毒舌但是关心我的闺蜜，爱用反问，每次不超过三句"></textarea></div>
+          <div class="field"><label for="notes">记忆<button type="button" class="q" data-help="一行一条，它在这个聊天里会一直记得，开新对话、换 AI 都还在。在微信里说“记住……”也会加到这里。"></button></label><textarea id="notes" rows="6" placeholder="我对花生过敏&#10;我家的猫叫豆包"></textarea></div>
+        </section>
+      </div>
+      <div class="cols" id="adder" hidden>
         <section>
-          <div><h2>选小号</h2><p>点开群，勾里面的人；或者从好友里选。</p></div>
+          <div class="head"><h2>选小号</h2><button class="q" data-help="点开群，勾里面的人；或者从好友里选。选中的号能指挥这台电脑，请只选你自己的号。"></button></div>
           <input type="search" id="findAlt" placeholder="搜索群成员和好友" aria-label="搜索群成员和好友">
           <div class="list" id="friends"></div>
         </section>
         <section>
-          <div><h2>选可用的群</h2><p>勾上的群会出现在“选小号”里。没选成小号的人发什么都不理。</p></div>
+          <div class="head"><h2>选群</h2><button class="q" data-help="勾上的群会出现在“选小号”里。没选成小号的人在群里发什么都不理。"></button></div>
           <input type="search" id="findGroup" placeholder="搜索群" aria-label="搜索群">
           <div class="list" id="groups"></div>
         </section>
       </div>
       <section>
-        <div><h2>每天最多回答几次</h2><p>免得额度被一个聊天用光。用完了会提示，第二天恢复。管理员不受限。留空就是不限。</p></div>
-        <div class="line"><label>每个小号<input type="number" id="limitAlt" min="0" max="10000" placeholder="不限"></label><label>每个群<input type="number" id="limitGroup" min="0" max="10000" placeholder="不限"></label></div>
+        <label class="set"><span>空闲时自己整理记忆<button type="button" class="q" data-help="只看文件传输助手和管理员的聊天。小习惯、偏好记进上面那个聊天的“记忆”；有记忆文件夹的，还会把有结论的项目进展、排错写进文件夹里的专题。每次整理会花一点额度，密码密钥不记。"></button></span><input type="checkbox" class="sw" id="autoNote"></label>
+        <label class="set" id="pushRow"><span>写完用 git 备份并推送<i>记忆文件夹本身是 git 仓库时才有用</i></span><input type="checkbox" class="sw" id="autoPush"></label>
+        <details class="more" id="learnedBox"><summary id="learnedTitle"></summary><div class="rows" id="learned"></div></details>
       </section>
     </div>
 
-    <div class="panel" data-panel="call" role="tabpanel">
+    <div class="panel" data-panel="model" role="tabpanel">
       <section>
-        <div><h2>大号在别的聊天里发指令</h2><p>用大号发“暗号 + 你要说的”，它就在那个聊天里回答。你在那里也是管理员，能查文件、改设置、操作微信。别人发同样的话不会触发。</p></div>
-        <label class="check">私聊全开：所有好友的私聊里都能用<input type="checkbox" id="anyPrivate"></label>
-        <label class="check">所有群里都能用<input type="checkbox" id="anyGroups"></label>
-        <div class="field"><label for="anyPrefix">暗号</label><input type="text" id="anyPrefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
-        <p class="note" id="anyNote">回答直接发在那个聊天里，对方看得到，别在那里问私事。要你同意的事、命令的结果和报错会发到文件传输助手。暗号选一个你平时不会用来开头的词。</p>
-      </section>
-      <section>
-        <div><h2><label for="prefix">小号怎么叫它</label></h2><p>在群里，小号发的消息以这个前缀开头，或者 @大号，它才会回。同一个群里的小号共用这个群的对话。</p></div>
-        <input type="text" id="prefix" placeholder="前缀，例如 # 或 小助手" spellcheck="false">
-        <label class="check">群里 @大号 也算<input type="checkbox" id="at"></label>
-        <label class="check">小号私聊也要加这个前缀<input type="checkbox" id="cuePriv"></label>
-        <p class="note">没加的不看，不花额度；前缀空着时私聊用 #。关掉就每句都看，你也在那个聊天里说话时，要靠 AI 分辨是不是找它，很费额度。</p>
-        <div class="field"><label for="follow">群里叫一次之后，接着说不用再叫</label><select id="follow"><option value="0">关，每次都要叫</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select>
-          <p>图片和表情也认。@别人、引用别人的话不算，明显是说给群友的它也不插嘴。发“结束”马上停。</p></div>
-      </section>
-      <section>
-        <div><h2><label for="shortcuts">快捷指令</label></h2><p>一行一个，写成“名字 = 要求”。在任何能用的聊天里发这个名字，就等于发了后面整段话。</p></div>
-        <textarea id="shortcuts" rows="4" spellcheck="false" placeholder="日报 = 总结今天的工作，分三点，每点一句话"></textarea>
-      </section>
-    </div>
-
-    <div class="panel" data-panel="reply" role="tabpanel">
-      <section>
-        <div><h2>回复的前缀和后缀</h2><p>加在每次回答的最前面和最后面，可以留空，也可以换行。审批、报错这类通知不加。</p></div>
-        <div class="line"><label>前缀<textarea id="wrapPrefix" rows="2" spellcheck="false"></textarea></label><label>后缀<textarea id="wrapSuffix" rows="2" spellcheck="false"></textarea></label></div>
-        <div class="field"><div class="btns"><button type="button" data-token="{模型}">后缀加上当前模型</button><button type="button" data-token="{强度}">后缀加上当前强度</button></div><p>两个都加，看起来像“Claude Opus 5.6 · high”。写的是这条回答实际用的，换了模型也跟着变。前缀里也能写。</p></div>
-        <div class="field"><span>在群里看起来是这样</span><div class="chat" aria-live="off"><div class="me" id="sampleAsk"></div><div id="sampleAnswer"></div><div id="sampleQuote" hidden></div></div></div>
-      </section>
-      <section>
-        <div><h2>看清回的是哪条</h2><p>引用在私聊和群里都管用。你连着发几条，会合成一条回，每句写明回的是哪句。</p></div>
-        <label class="check">每条回复都引用你发的那条<input type="checkbox" id="replyQuote"></label>
-        <label class="check">群里 @ 提问的人<input type="checkbox" id="replyAt"></label>
-        <p>引用发出去的，手机上能看到，电脑微信的窗口里有时不显示。微信不让引用时，会自动改发普通消息。</p>
-      </section>
-      <section>
-        <div><h2>做得久时报进度</h2><p>先发计划清单，以后有更新才发，最多每分钟一条。随时发“进度”都能查。</p></div>
-        <div class="field"><label for="idleReport">一直没有更新时</label><select id="idleReport"><option value="0">不发，等有更新再说</option><option value="3">每 3 分钟也报一次</option><option value="5">每 5 分钟也报一次</option><option value="10">每 10 分钟也报一次</option></select></div>
-      </section>
-    </div>
-
-    <div class="panel" data-panel="ai" role="tabpanel">
-      <section>
-        <div><h2>用哪个 AI</h2><p>三个里只能选一个，选中的那个来回答。不同 AI 的对话是分开的，换回来还能接着聊。</p></div>
-        <p class="using" id="using"></p>
+        <div class="head"><h2>用哪个 AI</h2><button class="q" data-help="三个里选一个来回答。不同 AI 的对话是分开的，换回来还能接着聊。某个聊天想用别的，在“聊天”里单独选。"></button><span class="using" id="using"></span></div>
         <div class="cards">
-          <label class="card"><input type="radio" name="engine" value="claude"><b>Claude</b><p>用这台电脑上登录的 Claude 会员。</p><p id="noClaude" hidden>没找到 Claude Code，要先安装并登录，再重启这个应用。</p></label>
-          <label class="card"><input type="radio" name="engine" value="workbuddy"><b>WorkBuddy</b><p>用你的 WorkBuddy 积分，聊的内容会发给腾讯和模型厂商。</p></label>
-          <label class="card"><input type="radio" name="engine" value="api"><b>自定义模型（API）</b><p>接 DeepSeek、Kimi、Muse、中转站这些，按用量付费给服务商，聊天和文件内容会发给它。</p></label>
+          <label class="card"><input type="radio" name="engine" value="claude"><b>Claude</b><p>这台电脑上登录的 Claude 会员。</p><p id="noClaude" hidden>没找到 Claude Code，要先安装并登录，再重启这个应用。</p></label>
+          <label class="card"><input type="radio" name="engine" value="workbuddy"><b>WorkBuddy</b><p>用你的积分，聊的内容会发给腾讯和模型厂商。</p></label>
+          <label class="card"><input type="radio" name="engine" value="api"><b>自定义模型（API）</b><p>DeepSeek、Kimi、中转站这些，按用量付费，内容会发给它。</p></label>
         </div>
         <p class="note" id="noWorkbuddy" hidden>还没装 WorkBuddy 的命令行。打开电脑终端，运行 <code>npm install -g @tencent-ai/codebuddy-code</code>，再运行 <code>codebuddy</code> 登录，然后重启这个应用。</p>
         <div id="apiBox" hidden>
-          <div><h2>用哪一家</h2><p>能做的事和权限都跟 Claude 一样。这台电脑上要装好 Claude Code，由它来干活。</p></div>
+          <div class="head"><h2>用哪一家</h2><button class="q" data-help="能做的事和权限都跟 Claude 一样。这台电脑上要装好 Claude Code，由它来干活。"></button></div>
           <div class="rows" id="apis"></div>
           <form id="apiForm" autocomplete="off" hidden>
             <div class="field" id="apiPresetBox"><b>哪一家</b><div class="seg" id="apiPreset" role="radiogroup" aria-label="哪一家"></div></div>
@@ -291,85 +337,109 @@
           </form>
           <div class="btns"><button type="button" id="addApi">再加一家</button></div>
         </div>
-        <div class="field" id="modelBox"><h2><label for="model">模型</label></h2><select id="model"></select>
-          <input type="text" id="modelName" placeholder="完整的模型名，例如 claude-opus-5-6" aria-label="完整的模型名" spellcheck="false" hidden>
-          <p id="modelNote"></p></div>
-        <div class="field" id="effortBox"><h2>思考强度</h2><div class="seg" id="effort" role="radiogroup" aria-label="思考强度"></div><p>越高想得越细，也越慢、越费额度。</p><p id="effortNote" hidden>各家认得的不一样，换的时候会先试一下，它不认就不换。</p></div>
+        <div class="set" id="modelBox"><label for="model">模型<i id="modelNote"></i></label><div class="ctl"><select id="model"></select>
+          <input type="text" id="modelName" placeholder="完整的模型名，例如 claude-opus-5-6" aria-label="完整的模型名" spellcheck="false" hidden></div></div>
+        <div class="set" id="effortBox"><span>思考强度<button type="button" class="q" data-help="越高想得越细，也越慢、越费额度。"></button><i id="effortNote" hidden>各家认得的不一样，换的时候会先试一下，它不认就不换</i></span><div class="seg" id="effort" role="radiogroup" aria-label="思考强度"></div></div>
       </section>
       <section>
-        <div><h2>每个 AI 的默认模型</h2><p>选了“默认模型”、换到这个 AI，或自动换过来时，就用它。</p></div>
+        <div class="head"><h2>聊得太长时</h2><button class="q" data-help="每说一句，前面聊过的都要重读一遍，越长越慢、越费额度。压缩是把旧的变成摘要，细节会少一些。只管微信自己的对话，切换过来的电脑项目不压缩。"></button></div>
+        <div class="set"><label for="compact">多长就压缩<i>在后台压一份再换过来，你随时说话都照常回</i></label><select id="compact"><option value="10">超过 10 万 token</option><option value="15">超过 15 万 token</option><option value="20">超过 20 万 token</option><option value="30">超过 30 万 token</option><option value="0">不管，快满了再说</option></select></div>
+        <label class="set"><span>安静多久就压缩<i>没超过上面的长度不压；整理记忆要等它的 5 倍</i></span><span class="unit"><input type="number" id="idle" min="1" max="120">分钟</span></label>
+        <label class="set"><span>聊到多长提醒你开新对话<i>不理的话，每多 10 万再提醒一次；留空就不提醒</i></span><span class="unit"><input type="number" id="longTip" min="0" max="100" placeholder="不提醒">万 token</span></label>
+      </section>
+      <section>
+        <div class="head"><h2>每个 AI 的默认模型</h2><button class="q" data-help="选了“默认模型”、换到这个 AI，或自动换过来时，就用它。"></button></div>
         <div class="rows" id="defaults"></div>
-        <label class="check">正在用的 AI 用不了时，自动换另一个能用的<input type="checkbox" id="autoSwitch"></label>
-        <p class="note">没登录、额度用完、连不上这些都算。按上面从上到下的顺序换，十分钟后再试原来那个。聊的内容会发给换过去的那家，按用量付费的会花钱。</p>
-      </section>
-      <section>
-        <div><h2>对话太长时自动压缩</h2><p>每说一句，前面聊过的都要重读一遍，越长越费额度。压缩是把旧的变成摘要，要半分钟左右，细节会少一些。</p></div>
-        <div class="field"><label for="compact">什么时候压缩</label><select id="compact"><option value="10">到 10 万 token 左右</option><option value="15">到 15 万 token 左右</option><option value="20">到 20 万 token 左右</option><option value="30">到 30 万 token 左右</option><option value="0">不管，快满了再说</option></select></div>
-        <p class="note">只管微信自己的对话。切换过来的电脑项目不压缩，免得丢了细节。</p>
-      </section>
-      <section>
-        <div><h2>某个聊天想用别的</h2><p>不用管就都跟上面一样。例如只让某个群用又快又省的 Haiku，就在这里选。</p></div>
-        <div class="rows" id="chatAi"></div>
+        <label class="set"><span>现在的 AI 用不了时，自动换另一个<button type="button" class="q" data-help="没登录、额度用完、连不上这些都算。按上面从上到下的顺序换，十分钟后再试原来那个。"></button><i>聊的内容会发给换过去的那家，按用量付费的会花钱</i></span><input type="checkbox" class="sw" id="autoSwitch"></label>
       </section>
     </div>
 
-    <div class="panel" data-panel="chats" role="tabpanel">
+    <div class="panel" data-panel="reply" role="tabpanel">
       <section>
-        <div><h2><label for="chat">哪个聊天</label></h2><p>每个聊天各设各的，互不影响。开新对话、换 AI 都还在。</p></div>
-        <select id="chat"></select>
-        <div class="field"><h2><label for="persona">人设</label></h2><textarea id="persona" rows="3" maxlength="500" placeholder="例如：毒舌但是关心我的闺蜜，爱用反问，每次不超过三句"></textarea><p>只改说话的口气，不改权限。留空就是原来的样子。</p></div>
-        <div class="field"><h2><label for="notes">记忆</label></h2><textarea id="notes" rows="8" placeholder="我对花生过敏&#10;我家的猫叫豆包"></textarea><p>一行一条，它在这个聊天里会一直记得。在微信里直接说“记住我对花生过敏”，也会加到这里。</p></div>
+        <h2>怎么叫它</h2>
+        <div class="set"><label for="prefix">小号的暗号<button type="button" class="q" data-help="在群里，小号发的消息以它开头，或者 @大号，它才会回。同一个群里的小号共用这个群的对话。空着时私聊用 #。"></button></label><input type="text" id="prefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
+        <label class="set"><span>群里 @大号 也算</span><input type="checkbox" class="sw" id="at"></label>
+        <label class="set"><span>小号私聊也要加暗号<i>关掉就每句都看，很费额度</i></span><input type="checkbox" class="sw" id="cuePriv"></label>
+        <div class="set"><label for="follow">群里叫一次后，接着说不用再叫<button type="button" class="q" data-help="图片和表情也认。@别人、引用别人的话不算，明显是说给群友的它也不插嘴。发“结束”马上停。"></button></label><select id="follow"><option value="0">关，每次都要叫</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select></div>
+      </section>
+      <section>
+        <div class="head"><h2>大号在别的聊天里叫它</h2><button class="q" data-help="用大号发“暗号 + 你要说的”，它就在那个聊天里回答。你在那里也是管理员。别人发同样的话不会触发。暗号选一个你平时不会用来开头的词。"></button></div>
+        <label class="set"><span>所有好友的私聊里都能用</span><input type="checkbox" class="sw" id="anyPrivate"></label>
+        <label class="set"><span>所有群里都能用</span><input type="checkbox" class="sw" id="anyGroups"></label>
+        <div class="set"><label for="anyPrefix">大号的暗号</label><input type="text" id="anyPrefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
+        <p class="note" id="anyNote">回答直接发在那个聊天里，对方看得到，别在那里问私事。要你同意的事和报错会发到文件传输助手。</p>
+      </section>
+      <section>
+        <h2>回答的样子</h2>
+        <div class="line"><label>前缀<textarea id="wrapPrefix" rows="2" spellcheck="false"></textarea></label><label>后缀<textarea id="wrapSuffix" rows="2" spellcheck="false"></textarea></label></div>
+        <div class="btns"><button type="button" data-token="{模型}">后缀加上当前模型</button><button type="button" data-token="{强度}">后缀加上当前强度</button><button type="button" class="q" data-help="加在每次回答的最前面和最后面，可以留空，也可以换行。审批、报错这类通知不加。模型和强度写的是这条回答实际用的。"></button></div>
+        <label class="set"><span>引用你发的那条<button type="button" class="q" data-help="私聊和群里都管用。引用发出去的，手机上能看到，电脑微信的窗口里有时不显示。微信不让引用时，会自动改发普通消息。"></button></span><input type="checkbox" class="sw" id="replyQuote"></label>
+        <label class="set"><span>群里 @ 提问的人</span><input type="checkbox" class="sw" id="replyAt"></label>
+        <label class="set"><span>闲聊时偶尔发个表情<button type="button" class="q" data-help="用你和小号发过的表情，AI 看气氛决定，聊正事不发。在文件传输助手里多发几个你喜欢的，它就有得用。"></button></span><input type="checkbox" class="sw" id="stickers"></label>
+        <div class="chat" aria-live="off" aria-label="在群里看起来是这样"><div class="me" id="sampleAsk"></div><div id="sampleAnswer"></div><div id="sampleQuote" hidden></div></div>
+      </section>
+      <section>
+        <h2>做得久的时候</h2>
+        <label class="set"><span>多久没答完，说一声做到哪儿了<i>留空就不说，随时发“进度”都能查</i></span><span class="unit"><input type="number" id="progressAfter" min="0" max="600" placeholder="不说">秒</span></label>
+        <div class="set"><label for="idleReport">列了计划的，一直没更新时<i>有更新才发，最多每分钟一条</i></label><select id="idleReport"><option value="0">不发，等有更新再说</option><option value="3">每 3 分钟也报一次</option><option value="5">每 5 分钟也报一次</option><option value="10">每 10 分钟也报一次</option></select></div>
+      </section>
+      <section>
+        <div class="head"><h2><label for="shortcuts">快捷指令</label></h2><button class="q" data-help="一行一个，写成“名字 = 要求”。在任何能用的聊天里发这个名字，就等于发了后面整段话。"></button></div>
+        <textarea id="shortcuts" rows="3" spellcheck="false" placeholder="日报 = 总结今天的工作，分三点，每点一句话"></textarea>
       </section>
     </div>
 
-    <div class="panel" data-panel="watch" role="tabpanel">
+    <div class="panel" data-panel="notice" role="tabpanel">
+      <div class="cols">
+        <section>
+          <div class="head"><h2>发哪些</h2><button class="q" data-help="你自己发消息问它，任何时候都会回，不受这里影响。灰着的关不掉：不发就没法往下做、看不到答案，或者是你自己定的。"></button></div>
+          <div class="set quiet"><label><input type="checkbox" class="sw" id="quietOn">免打扰</label><span class="unit" id="quietTime"><input type="time" id="quietFrom" aria-label="从几点">到<input type="time" id="quietTo" aria-label="到几点"></span></div>
+          <table class="kinds" id="kinds"></table>
+          <p>免打扰时没发的会攒着，时间一到合成一条发给你。你 10 分钟内刚说过话就当你醒着。</p>
+        </section>
+        <section>
+          <div class="head"><h2>电脑上的程序发给谁</h2><button class="q" data-help="你自己的脚本、备份、下载这类程序，也能把提醒发到微信。用到才需要管这里。能收的是文件传输助手和当了大号好友的小号，可以选好几个。"></button></div>
+          <details class="more"><summary>怎么让程序发到微信</summary><p>程序做完事时，往一个文件夹里放一个 txt，里面的字就会发出去。不会写的话，把下面这段发给帮你写程序的 AI：</p><p class="copy" id="notifyHow"></p><div class="btns"><button id="copyHow">复制</button></div></details>
+          <div id="programs"></div>
+          <form class="line" id="addProgram"><input type="text" id="programNew" maxlength="30" placeholder="程序的名字，例如 备份" aria-label="程序的名字" spellcheck="false"><button>加一个</button></form>
+        </section>
+      </div>
       <section>
-        <div><h2><label for="alerts">关键词提醒</label></h2><p>一行一个词，例如你的名字、“开会”。选中的群里有人说到，就转到文件传输助手。不经过 AI，不花额度。你的大号和小号自己说的不提醒。</p></div>
-        <textarea id="alerts" rows="4" spellcheck="false" placeholder="开会&#10;快递"></textarea>
+        <div class="head"><h2>定时和早报</h2><button class="q" data-help="在微信里说一声就能定，例如“每天早上 8 点告诉我天气”。到点时电脑要开着。"></button><div class="btns right"><button id="addBrief">每天早上发早报</button></div></div>
+        <div class="rows" id="jobs"></div>
       </section>
       <section>
-        <label class="check">保存选中的群的聊天记录<input type="checkbox" id="archiveOn"></label>
-        <p>打开以后，在群里就能问“总结今天的群聊”“今天谁说得最多”“小王昨天说了什么”。只有打开之后的消息才有。</p>
-        <div class="field"><label for="archiveDays">留几天</label><select id="archiveDays"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option><option value="0">一直留</option></select></div>
-        <p class="note" id="archiveNote">群里所有人说的话都会存在这台电脑上，问到时相关内容会发给 AI 服务商。改短天数会马上删掉更早的。想全部清空，删掉这个文件夹：<span id="archiveDir"></span></p>
-      </section>
-    </div>
-
-    <div class="panel" data-panel="skills" role="tabpanel">
-      <section>
-        <label class="check">管理员能用这台电脑上的 Claude 技能<input type="checkbox" id="skillsOn"></label>
-        <p>直接说要做的事，它会自己挑技能，也可以点名。只有 Claude 能用，WorkBuddy 不行。这类任务做得久，也费额度。</p>
-      </section>
-      <section><div><h2 id="skillCount">已装的技能</h2><p>放在用户文件夹的 .claude\skills 里。</p></div><div class="cards" id="skillList"></div></section>
-    </div>
-
-    <div class="panel" data-panel="runs" role="tabpanel">
-      <section>
-        <div><h2>在 Claude 桌面版里打开对话</h2><p>和微信里是同一条，两边都能接着聊。用 WorkBuddy 聊的不在这里。</p></div>
-        <p id="noTalks">还没有对话，先在微信里发一条消息。</p>
-        <div class="btns" id="talks"></div>
+        <div class="head"><h2><label for="alerts">关键词提醒</label></h2><button class="q" data-help="一行一个词，例如你的名字、“开会”。选中的群里有人说到，就连原消息一起转到文件传输助手。不经过 AI，不花额度。你的大号和小号自己说的不提醒。"></button></div>
+        <textarea id="alerts" rows="2" spellcheck="false" placeholder="开会&#10;快递"></textarea>
       </section>
       <section>
-        <div class="strip"><div><h2>每次运行</h2><p>留 30 天，只存在这台电脑上。点“看步骤”能看到每一步做了什么，聊天内容只记开头 50 个字，像密码的会遮掉。</p></div><div class="seg" id="runFilter" role="radiogroup" aria-label="看哪些"></div></div>
-        <div class="wrap"><table id="runTable"></table></div>
-        <button id="moreRuns" style="justify-self:center" hidden>再看 50 条</button>
+        <div class="head"><h2>发过的通知</h2><button class="q" data-help="留 30 天，只存在这台电脑上。没发成的可以重发，平时的回答没发成的也在这里。"></button><div class="seg" id="noticeFilter" role="radiogroup" aria-label="看哪些"></div></div>
+        <div class="rows" id="notices"></div>
       </section>
     </div>
 
-    <div class="panel" data-panel="power" role="tabpanel">
+    <div class="panel" data-panel="more" role="tabpanel">
       <section>
-        <label class="check">管理员的操作直接执行，不用回复“同意”<input type="checkbox" id="direct"></label>
-        <p>收退转账、删好友、踢人、退群这类还是会问。没当管理员的小号不受影响，也还是要同意。</p>
+        <h2>权限</h2>
+        <label class="set"><span>管理员的操作直接执行，不用回复“同意”<i>没当管理员的小号不受影响，还是要同意</i></span><input type="checkbox" class="sw" id="direct"></label>
         <p class="note" id="directNote">写文件、删文件、运行命令都会马上执行，大号在别的聊天里发的指令也一样。万一 AI 读到的网页、文件或别人的消息里藏着恶意指令，也不会有人再拦一道。</p>
       </section>
       <section>
-        <div><h2><label for="workDir">会话文件夹</label></h2><p>AI 在这个文件夹里工作，里面的文件它不用问你就能读。换文件夹后，小号和群的对话会重新开始，管理员的不受影响。</p></div>
-        <div class="line"><input type="text" id="workDir" spellcheck="false"><button data-pick="workDir">选择</button></div>
+        <h2>文件夹</h2>
+        <div class="field"><label for="workDir">会话文件夹<button type="button" class="q" data-help="AI 在这个文件夹里工作，里面的文件它不用问你就能读。换文件夹后，小号和群的对话会重新开始，管理员的不受影响。"></button></label><div class="line"><input type="text" id="workDir" spellcheck="false"><button data-pick="workDir">选择</button></div></div>
+        <div class="field"><label for="memDir">记忆文件夹<button type="button" class="q" data-help="以前记下的项目、配置都放在里面的，在这里选。管理员能查，空闲时整理的记忆也写进这里。没有就留空。"></button></label><div class="line"><input type="text" id="memDir" spellcheck="false" placeholder="没有就留空"><button data-pick="memDir">选择</button></div></div>
+        <label class="set"><span>小号和群也能查记忆文件夹<i>要往里写，还是会先问你</i></span><input type="checkbox" class="sw" id="memOn"></label>
       </section>
       <section>
-        <label class="check">小号和群可以用本地记忆<input type="checkbox" id="memOn"></label>
-        <p>开着时，AI 能查这个文件夹里以前记下的事；要往里写，还是会先问你。管理员不受这个开关限制。</p>
-        <div class="line"><input type="text" id="memDir" aria-label="记忆文件夹" spellcheck="false"><button data-pick="memDir">选择</button></div>
+        <h2>群聊记录</h2>
+        <label class="set"><span>保存选中的群的聊天记录<button type="button" class="q" data-help="打开以后，在群里就能问“总结今天的群聊”“今天谁说得最多”。只有打开之后的消息才有。"></button></span><input type="checkbox" class="sw" id="archiveOn"></label>
+        <div class="set"><label for="archiveDays">留几天<i>改短会马上删掉更早的</i></label><select id="archiveDays"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option><option value="0">一直留</option></select></div>
+        <p class="note" id="archiveNote">群里所有人说的话都会存在这台电脑上，问到时相关内容会发给 AI 服务商。想全部清空，删掉这个文件夹：<span id="archiveDir"></span></p>
+      </section>
+      <section>
+        <h2>技能</h2>
+        <label class="set"><span>管理员能用这台电脑上的 Claude 技能<button type="button" class="q" data-help="直接说要做的事，它会自己挑技能，也可以点名。只有 Claude 能用，WorkBuddy 不行。这类任务做得久，也费额度。技能放在用户文件夹的 .claude\skills 里。"></button></span><input type="checkbox" class="sw" id="skillsOn"></label>
+        <details class="more"><summary id="skillCount">已装的技能</summary><div class="cards" id="skillList"></div></details>
       </section>
     </div>
   </main>
@@ -385,6 +455,21 @@
   <p id="sureText"></p>
   <div class="btns"><button id="no">取消</button><button class="main" id="yes"></button></div>
 </dialog>
+<dialog id="jobBox">
+  <h2 id="jobTitle"></h2>
+  <form id="jobForm">
+    <div class="set"><label for="jobHow">什么时候</label><div class="ctl"><select id="jobHow"><option value="day">每天</option><option value="week">每周的这几天</option><option value="once">只一次</option><option value="every">每隔几分钟</option></select><input type="time" id="jobTime" aria-label="几点"><input type="datetime-local" id="jobOnce" aria-label="哪天几点"></div></div>
+    <div class="chips" id="jobDays"></div>
+    <div class="set" id="jobEveryRow"><span>每隔</span><span class="unit"><input type="number" id="jobEvery" min="1" max="1440" aria-label="每隔几分钟">分钟，最多<input type="number" id="jobTimes" min="1" max="500" aria-label="最多几次">次</span></div>
+    <div id="jobPlain"><div class="field"><label for="jobText">内容</label><textarea id="jobText" rows="3" maxlength="1000"></textarea></div>
+      <label class="set" id="jobRemindRow"><span>到点只提醒，不用 AI 去做</span><input type="checkbox" class="sw" id="jobRemind"></label></div>
+    <div id="jobBrief"><div class="set"><label for="briefCity">城市</label><input type="text" id="briefCity" maxlength="30" placeholder="例如 上海"></div><div class="chips" id="briefParts"></div>
+      <div class="field" id="topicsRow"><label for="briefTopics">动态里想看什么</label><textarea id="briefTopics" rows="3" maxlength="500" placeholder="一行一样，话题、球队、产品、某个人都行。空着就看你最近聊的，挑你可能关心的"></textarea></div></div>
+    <p class="bad" id="jobError" role="alert"></p>
+    <div class="btns"><button type="button" id="jobCancel">取消</button><button class="main">保存</button></div>
+  </form>
+</dialog>
+<div id="help" role="tooltip" hidden></div>
 <div id="bar" hidden><span id="status" role="status"></span><div class="btns"><button id="undo">改回原来的</button><button class="main" id="save">换成这个大号</button></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -408,19 +493,15 @@ async function call(url, body) {
 }
 
 // ---------- 分类 ----------
-const PAGES = { // 名字、一句说明、图标
-  dash: ['仪表盘', '看它忙不忙、用了多少次、花了多少 token。', 'M4 13h4l2.5-7 4 12 2.5-5h3'],
-  people: ['小号和群', '谁能用它，在哪些群里能用。', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c.4-3.6 3-5.5 6.500-5.500s6.100 1.900 6.500 5.500M16 4.500a3.300 3.300 0 0 1 0 6.200M18 14.800c2 .7 3.200 2.500 3.500 5.200'],
-  call: ['触发和指令', '发什么样的话它才会理你。', 'M9 4 7 20M17 4l-2 16M4 9h17M3 15h17'],
-  reply: ['回复样子', '它的回答在微信里长什么样。', 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5'],
-  ai: ['AI 模型', '现在由哪个 AI、哪个模型来回答。', 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'],
-  chats: ['人设和记忆', '每个聊天里它的口气，和一直记着的事。', 'M12 21c5 0 8-3.500 8-8.500S16.500 4 12 4s-8 3.500-8 8.500S7 21 12 21M9 11h.01M15 11h.01M8.500 15c1 1.200 2.200 1.700 3.500 1.700s2.500-.5 3.500-1.700'],
-  watch: ['提醒和群记录', '留意群里的关键词，存下群聊方便总结。', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'],
-  skills: ['技能', '在微信里用电脑上装好的 Claude 技能。', 'M12 3l2.200 6.300L21 11.500l-6.800 2.200L12 20l-2.200-6.300L3 11.500l6.800-2.200z'],
-  runs: ['运行记录', '每次是谁叫的、每一步做了什么、有没有出错。', 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4'],
-  power: ['权限和文件夹', '它能直接做什么，在哪个文件夹里工作。', 'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6zM9 12l2 2 4-4'],
+const PAGES = { // 名字、图标
+  home: ['总览', 'M4 13h4l2.5-7 4 12 2.5-5h3'],
+  chats: ['聊天', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c.4-3.6 3-5.5 6.500-5.500s6.100 1.900 6.500 5.500M16 4.500a3.300 3.300 0 0 1 0 6.200M18 14.800c2 .7 3.200 2.500 3.500 5.200'],
+  model: ['模型', 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'],
+  reply: ['回复', 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5'],
+  notice: ['通知', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'],
+  more: ['高级', 'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6zM9 12l2 2 4-4'],
 };
-const FREE = ['dash', 'runs']; // 没连上微信也能看的
+const FREE = ['home']; // 没连上微信也能看的
 let page;
 function icon(d) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -434,17 +515,30 @@ function openTab(id) {
   const ready = data || FREE.includes(id);
   for (const p of all('[data-panel]')) p.hidden = p.dataset.panel !== id || !ready;
   $('wait').hidden = ready;
-  $('crumb').textContent = $('title').textContent = PAGES[id][0]; $('about').textContent = PAGES[id][1];
-  if (FREE.includes(id)) loadStats();
-  if (id === 'skills') loadSkills();
+  $('title').textContent = PAGES[id][0];
+  loadStats();
+  if (id === 'more') loadSkills();
   if (!same) scrollTo(0, 0);
 }
-$('nav').append(...Object.entries(PAGES).map(([id, [name, , d]]) => {
+$('nav').append(...Object.entries(PAGES).map(([id, [name, d]]) => {
   const b = el('button');
   b.setAttribute('role', 'tab'); b.dataset.tab = id; b.onclick = () => openTab(id);
   b.append(icon(d), el('span', '', name), el('small'));
   return b;
 }));
+for (const b of all('[data-go]')) b.onclick = () => openTab(b.dataset.go);
+for (const q of all('.q')) { // 小问号：指着、点着、按 Tab 到它都会出说明
+  q.type = 'button'; q.setAttribute('aria-label', `说明：${q.dataset.help}`);
+  const open = () => {
+    const h = $('help'), at = q.getBoundingClientRect();
+    h.textContent = q.dataset.help; h.hidden = false;
+    h.style.left = `${Math.max(8, Math.min(at.left - 20, innerWidth - h.offsetWidth - 8))}px`;
+    h.style.top = `${at.bottom + 6 + h.offsetHeight > innerHeight ? at.top - h.offsetHeight - 6 : at.bottom + 6}px`;
+  };
+  q.onmouseenter = q.onfocus = open; q.onmouseleave = q.onblur = () => $('help').hidden = true;
+  q.onclick = e => { e.preventDefault(); open(); }; // 在开关那一行里，点它不该动开关
+}
+addEventListener('scroll', () => $('help').hidden = true, true);
 function segment(box, name, options, value, onpick) { // 一排单选
   $(box).replaceChildren(...options.map(([v, text]) => {
     const l = el('label'), i = el('input'); i.type = 'radio'; i.name = name; i.value = v; i.checked = v === value; i.onchange = () => onpick(v);
@@ -464,8 +558,9 @@ async function loadStats() {
   $('version').textContent = `v${stats.version}`;
   $('online').className = `dot${stats.online ? '' : ' off'}`; $('online').textContent = stats.online ? '已连接微信' : '没连上微信';
   $('busy').textContent = `${stats.running} / ${stats.queued}`;
-  if (page === 'dash') drawDash();
-  if (page === 'runs') drawRuns();
+  if (page === 'home') { drawDash(); drawRuns(); }
+  if (page === 'chats') drawSub();
+  if (['chats', 'notice'].includes(page)) loadMore();
 }
 function table(id, heads, rows) {
   const row = (tag, cells) => { const r = el('tr'); r.append(...cells.map(c => { const [text, cls] = [c].flat(); return el(tag, cls, String(text)); })); return r; };
@@ -476,18 +571,18 @@ function drawDash() {
   const runs = stats.runs.filter(r => dayOf(r.t) >= days[0].day), failed = runs.filter(r => r.end === 'fail').length, stopped = runs.filter(r => r.end === 'stop').length;
   const full = stats.runs.length === 2000 && dayOf(stats.runs[0].t) > days[0].day;
   $('todayText').textContent = `今天回答了 ${today.n} 次`;
-  const tile = (name, value, sub, d) => { const s = el('section', 'tile'); s.append(el('span', '', name), el('strong', '', value), el('span', '', sub), icon(d)); return s; };
+  const tile = (name, value, sub) => { const s = el('div', 'tile'); s.append(el('span', '', name), el('strong', '', value), el('span', '', sub)); return s; };
   const names = [...new Set(chats.map(c => c.name))];
   $('tiles').replaceChildren(
-    tile('回答次数', String(sum.n), sum.n ? `平均每次 ${wan(Math.round((sum.in + sum.out) / sum.n))} token` : '还没有回答过', PAGES.reply[2]),
-    tile('用掉的 token', wan(sum.in + sum.out), `读 ${wan(sum.in)}，写 ${wan(sum.out)}`, 'M13 3 5 13.500h6L10 21l8-10.500h-6z'),
-    tile('在用的聊天', String(names.length), `一共选了 ${data ? alts.size + groups.size : '—'} 个小号和群`, PAGES.people[2]),
-    tile('没成功', String(failed), `${stopped ? `另外停止了 ${stopped} 次` : '没有中途停止的'}${full ? '，只算最近 2000 次' : ''}`, 'M12 4 2.500 20h19zM12 10v4M12 17h.01'),
+    tile('回答次数', String(sum.n), sum.n ? `平均每次 ${wan(Math.round((sum.in + sum.out) / sum.n))} token` : '还没有回答过'),
+    tile('用掉的 token', wan(sum.in + sum.out), `读 ${wan(sum.in)}，写 ${wan(sum.out)}`),
+    tile('在用的聊天', String(names.length), `一共选了 ${data ? alts.size + groups.size : '—'} 个小号和群`),
+    tile('没成功', String(failed), `${stopped ? `另外停止了 ${stopped} 次` : '没有中途停止的'}${full ? '，只算最近 2000 次' : ''}`),
   );
   // 图至少画 7 天，只看今天时一根柱子没有意义
   const shown = stats.days.slice(-Math.max(period, 7)).map(d => ({ day: d.day, ...total(d.chats) }));
   const most = Math.max(...shown.map(d => d.n)), step = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500, 1000, 2000, 5000].find(s => s * 2 >= most) || most, top = step * 2;
-  $('chartNote').textContent = `近 ${shown.length} 天，按这台电脑的时间算。token 含重复读的上下文，不是会员额度的余量。`;
+
   $('ticks').replaceChildren(...[top, step, 0].map(n => el('span', '', String(n))));
   const short = day => day.slice(5).replace('-', '/');
   $('plot').replaceChildren(...shown.map(d => {
@@ -535,12 +630,17 @@ function drawRuns() {
     const box = el('div', 'steps');
     box.append(...runSteps.map(s => { const d = el('div'); d.append(el('time', '', new Date(s.t).toLocaleTimeString('zh-CN', { hour12: false })), el('span', '', s.say)); if (s.raw) d.append(el('pre', '', s.raw)); return d; }));
     if (!runSteps.length) box.append('没有记录，可能已经过期删掉了。');
+    if (r.slow) box.prepend(el('b', '', `时间花在：${r.slow}`));
     rows[i].after(wide('', box));
   });
   if (!list.length) $('runTable').append(wide('empty', onlyFailed ? '没有出错的。' : '还没有记录。'));
   $('moreRuns').hidden = list.length <= shownRuns;
 }
 segment('period', 'period', [[1, '今天'], [7, '7 天'], [30, '30 天']], period, v => { period = v; if (stats) drawDash(); });
+
+// 第一次用的三步
+$('hello').onclick = async () => { try { await call('/api/hello', {}); $('guideHello').textContent = '发过去了。在手机上打开“文件传输助手”，直接回它一句话。'; } catch (e) { show(e.message, true); } };
+$('guided').onclick = async () => { try { await call('/api/guided', {}); $('guide').hidden = data.guided = true; } catch (e) { show(e.message, true); } };
 segment('runFilter', 'runFilter', [[false, '全部'], [true, '没成功的']], onlyFailed, v => { onlyFailed = v; if (stats) drawRuns(); });
 $('moreRuns').onclick = () => { shownRuns += 50; drawRuns(); };
 setInterval(() => { if (!document.hidden) loadStats(); }, 10000);
@@ -567,6 +667,7 @@ const isApi = e => !['claude', 'workbuddy'].includes(e);
 function drawAi() {
   const list = models?.[ai.engine]?.models || [], api = isApi(ai.engine), box = api || apiOpen;
   $('using').textContent = `现在用的：${engineName(ai.engine)} · ${modelText(ai.engine, ai.model)}${apiOpen && !api ? '。下面加好一家以后才会换过去' : ''}`;
+  $('guideAi').textContent = models && !models.claude.installed && !models.workbuddy.installed && !api ? '这台电脑上没找到 Claude Code 和 WorkBuddy。先装好一个并登录，或者接自己的模型 API。' : `现在用的是 ${engineName(ai.engine)} · ${modelText(ai.engine, ai.model)}${models?.[ai.engine]?.installed === false ? '，但这台电脑上没装' : ''}。`;
   const custom = ai.engine === 'claude' && models && ai.model && !list.includes(ai.model);
   const options = [...(api ? [] : [['', modelText(ai.engine, '')]]), ...list.map(m => [m, modelText(ai.engine, m) + (ai.engine === 'claude' && CLAUDE_NOTES[m] ? `（${CLAUDE_NOTES[m]}）` : '')])];
   if (ai.engine === 'claude') options.push(['*', '填完整的模型名……']);
@@ -592,7 +693,7 @@ function drawDefaults() {
     const options = [...(isApi(e) ? [] : [['', `它自己的默认${own ? `（${niceModel(own)}）` : ''}`]]), ...models[e].models.map(m => [m, modelText(e, m)])];
     if (!options.some(([v]) => v === now)) options.push([now, modelText(e, now)]);
     s.append(...options.map(([v, text]) => { const o = el('option', '', text); o.value = v; return o; })); s.value = now;
-    s.onchange = () => { defaults.set(e, s.value); drawAi(); drawnChatAi = ''; drawChatAi(); changed(); };
+    s.onchange = () => { defaults.set(e, s.value); drawAi(); fillChat(); changed(); };
     who.append(el('div', '', engineName(e))); r.append(who, s);
     return r;
   }));
@@ -724,36 +825,80 @@ $('apiForm').onsubmit = async e => {
 };
 async function readModels() {
   try { models = await call('/api/models'); } catch (e) { return show(`没读到模型清单：${e.message}`, true); }
-  if (data) { drawAi(); drawDefaults(); drawnChatAi = ''; drawChatAi(); }
+  if (data) { drawAi(); drawDefaults(); fillChat(); }
 }
 async function reloadAll() { await flush(); await readModels(); await load(); }
 
-// 给某个聊天单独选：每个聊天一行，两个下拉框
-let drawnChatAi;
-const named = key => key === 'filehelper' ? '文件传输助手' : key.endsWith('|me') ? `大号在“${[...data.friends, ...data.groups].find(c => c.wxid === key.slice(0, -3))?.name || '别的聊天'}”里` : (alts.get(key) || groups.get(key)).name;
+// ---------- 聊天：左边选一个，右边是它的设置 ----------
+let current = 'filehelper'; // 右边正在看哪个
+let chatEdits = {}; // 改过的 { 聊天: { persona, notes: [] } }，没改的不提交，免得盖掉微信里刚记的
+const savedChat = key => ({ persona: data.personas[key] || '', notes: data.notes[key] || [] });
+const named = key => key === 'filehelper' ? '文件传输助手' : key.endsWith('|me') ? `大号在“${[...data.friends, ...data.groups].find(c => c.wxid === key.slice(0, -3))?.name || '别的聊天'}”里` : (alts.get(key) || groups.get(key) || [...data.friends, ...data.groups].find(c => c.wxid === key))?.name || key;
 const aiChats = () => ['filehelper', ...[...chatAi.keys()].filter(k => k.endsWith('|me')), ...alts.keys(), ...groups.keys()];
-function drawChatAi() {
-  const now = JSON.stringify([aiChats(), models, data.acc]);
-  if (now === drawnChatAi) return; // 名单没变就不重画，免得正在选的下拉框丢了焦点
-  drawnChatAi = now;
-  const pick = (options, value, label) => { const s = el('select'); s.setAttribute('aria-label', label); s.append(...options.map(([v, text]) => { const o = el('option', '', text); o.value = v; return o; })); s.value = value; return s; };
-  $('chatAi').replaceChildren(...aiChats().map(key => {
-    const own = chatAi.get(key), name = named(key), id = own ? `${own.engine}|${own.model}` : '';
-    const options = [['', '跟平时一样'], ...Object.keys(models || {}).filter(e => models[e].installed).flatMap(e => [...(isApi(e) ? [] : ['']), ...models[e].models].map(m => [`${e}|${m}`, `${engineName(e)} · ${modelText(e, m)}`]))];
-    if (!options.some(([v]) => v === id)) options.push([id, `${engineName(own.engine)} · ${modelText(own.engine, own.model)}`]);
-    const model = pick(options, id, `${name}用的模型`), effort = pick(Object.entries(EFFORTS).map(([v, t]) => [v, `强度：${t}`]), own?.effort || '', `${name}的思考强度`);
-    effort.disabled = !own;
-    model.onchange = effort.onchange = () => {
-      const [engine, m] = model.value.split('|');
-      model.value ? chatAi.set(key, { engine, model: m, effort: effort.value }) : chatAi.delete(key);
-      effort.disabled = !model.value;
-      changed();
-    };
-    const r = el('div', 'row'), who = el('div', 'who');
-    who.append(el('div', '', name)); r.append(who, model, effort);
-    return r;
+const allChats = () => [...new Set([...aiChats(), ...Object.keys(data.personas), ...Object.keys(data.notes)])]; // 后面几个是现在没选、但留着人设和记忆的
+const options = (id, list, value) => { $(id).replaceChildren(...list.map(([v, text]) => { const o = el('option', '', text); o.value = v; return o; })); $(id).value = value; };
+function drawList() {
+  if (!allChats().includes(current)) { current = 'filehelper'; fillChat(); }
+  const pics = new Map([...data.friends, ...data.groups].map(c => [c.wxid, c.img]));
+  $('chatList').replaceChildren(...allChats().map(key => {
+    const b = el('button'), admin = key === 'filehelper' || admins.has(key), own = chatAi.get(key);
+    const kind = admin ? '管理员' : alts.has(key) ? '小号' : groups.has(key) ? '群' : key.endsWith('|me') ? '大号' : '现在没选';
+    b.setAttribute('role', 'option'); b.setAttribute('aria-selected', key === current); b.dataset.key = key;
+    b.append(...face({ name: named(key), img: pics.get(key), sub: own ? `${kind} · ${modelText(own.engine, own.model)}` : kind }));
+    b.onclick = () => { current = key; fillChat(); drawList(); $('chatList').querySelector('[aria-selected=true]').focus(); };
+    return b;
   }));
 }
+function drawSub() {
+  const u = stats?.days.at(-1).chats.filter(c => c.name === named(current) || c.name.startsWith(`${named(current)}（`)) || [];
+  $('chatSub').textContent = data && u.length ? `今天回答了 ${total(u).n} 次` : '';
+}
+function fillChat() {
+  const key = current, own = chatAi.get(key), id = own ? `${own.engine}|${own.model}` : '', c = chatEdits[key] || savedChat(key);
+  $('chatName').textContent = named(key);
+  drawSub();
+  $('openTalk').hidden = !data.talks.some(t => t.wxid === key);
+  $('dropChat').hidden = !alts.has(key) && !groups.has(key);
+  $('adminRow').hidden = !alts.has(key);
+  $('chatAdmin').checked = admins.has(key); $('chatAdmin').disabled = !data.friends.some(f => f.wxid === key); // 不是好友的没法私聊大号，当不了
+  $('limitAltRow').hidden = !alts.has(key) || admins.has(key); $('limitGroupRow').hidden = !groups.has(key);
+  $('chatAiRow').hidden = !aiChats().includes(key);
+  const list = [['', '跟平时一样'], ...Object.keys(models || {}).filter(e => models[e].installed).flatMap(e => [...(isApi(e) ? [] : ['']), ...models[e].models].map(m => [`${e}|${m}`, `${engineName(e)} · ${modelText(e, m)}`]))];
+  if (!list.some(([v]) => v === id)) list.push([id, `${engineName(own.engine)} · ${modelText(own.engine, own.model)}`]);
+  options('chatModel', list, id);
+  options('chatEffort', Object.entries(EFFORTS).map(([v, t]) => [v, `强度：${t}`]), own?.effort || '');
+  $('chatEffort').hidden = !own;
+  $('persona').value = c.persona; $('notes').value = c.notes.join('\n');
+}
+$('chatModel').onchange = $('chatEffort').onchange = () => {
+  const [engine, model] = $('chatModel').value.split('|');
+  if (engine) chatAi.set(current, { engine, model, effort: $('chatEffort').value }); else chatAi.delete(current);
+  $('chatEffort').hidden = !engine;
+  changed();
+};
+$('chatAdmin').onchange = async () => {
+  const key = current;
+  if (!$('chatAdmin').checked) admins.delete(key);
+  else {
+    $('chatAdmin').checked = false; // 点了确定才算
+    if (!await sure(`让“${named(key)}”当管理员？`, '它能读整台电脑、用你的大号收发消息、改这里的设置。请只给你自己的号。', '让它当管理员')) return;
+    admins.add(key);
+  }
+  fillChat(); changed();
+};
+$('dropChat').onclick = () => {
+  const g = groups.get(current);
+  if (g) { groups.delete(current); groupToggled(g, false); } else { alts.delete(current); drawFriends(); }
+  drawGroups(); changed();
+};
+$('openTalk').onclick = async () => { try { await call('/api/open', { key: current }); show(`已在 Claude 桌面版打开“${named(current)}”。`); } catch (e) { show(e.message, true); } };
+$('persona').oninput = $('notes').oninput = () => {
+  const c = { persona: $('persona').value.trim(), notes: $('notes').value.split('\n').map(s => s.trim()).filter(Boolean) };
+  if (JSON.stringify(c) === JSON.stringify(savedChat(current))) delete chatEdits[current]; else chatEdits[current] = c;
+  typed('chats');
+};
+const openAdder = on => { $('adder').hidden = !on; $('add').textContent = on ? '收起' : '加小号或群'; $('add').setAttribute('aria-expanded', on); };
+$('add').onclick = () => { openAdder($('adder').hidden); if (!$('adder').hidden) $('adder').scrollIntoView({ block: 'nearest' }); };
 
 // ---------- 小号和群 ----------
 function person(c, checked, onchange) {
@@ -770,30 +915,6 @@ function face(c) {
   return [pic, who];
 }
 
-// 已选的小号，在这里定谁当管理员；不是好友的没法私聊大号，当不了
-function drawChosen() {
-  const friends = new Map(data.friends.map(f => [f.wxid, f]));
-  $('chosen').replaceChildren(...[...alts.values()].map(a => {
-    const friend = friends.get(a.wxid);
-    const r = el('div', 'row'), l = el('label', 'admin'), i = el('input'), x = el('button', '', '移除');
-    i.type = 'checkbox'; i.checked = admins.has(a.wxid); i.disabled = !friend;
-    i.onchange = async () => {
-      if (!i.checked) admins.delete(a.wxid);
-      else {
-        i.checked = false; // 点了确定才算
-        if (!await sure(`让“${a.name}”当管理员？`, '它能读整台电脑、用你的大号收发消息和收退转账、改这里的设置。请只给你自己的号。', '让它当管理员')) return;
-        admins.add(a.wxid);
-      }
-      changed();
-    };
-    l.append(i, '管理员');
-    x.setAttribute('aria-label', `移除 ${a.name}`);
-    x.onclick = () => { alts.delete(a.wxid); drawFriends(); changed(); };
-    r.append(...face({ ...a, img: friend?.img, sub: friend ? '' : '不是大号的好友，当不了管理员' }), l, x);
-    return r;
-  }));
-  if (!alts.size) $('chosen').append(el('div', 'empty', '还没有，在下面选。'));
-}
 
 function drawGroups() {
   const q = $('findGroup').value.trim().toLowerCase(), box = $('groups');
@@ -874,27 +995,137 @@ function groupToggled(g, on) {
   drawFriends();
 }
 
-// ---------- 人设和记忆 ----------
-let chatEdits = {}; // 改过的 { 聊天: { persona, notes: [] } }，没改的不提交，免得盖掉微信里刚记的
-const savedChat = key => ({ persona: data.personas[key] || '', notes: data.notes[key] || [] });
-function drawChats() {
-  const names = new Map([['filehelper', '文件传输助手'], ...[...data.alts, ...data.selected].map(c => [c.wxid, c.name])]);
-  const others = [...data.friends, ...data.groups];
-  for (const key of [...Object.keys(data.personas), ...Object.keys(data.notes)]) if (!names.has(key)) names.set(key, others.find(c => c.wxid === key)?.name || key);
-  const now = $('chat').value;
-  $('chat').replaceChildren(...[...names].map(([key, name]) => { const o = el('option', '', name); o.value = key; return o; }));
-  $('chat').value = names.has(now) ? now : 'filehelper';
-  fillChat();
+// ---------- 通知 ----------
+let mute = new Set(), pass = new Set(), programs = [], more, moreText, onlyLost = false;
+const REST = '其他程序'; // 一直在最后，没单独设过的程序照它发
+const button = (name, run) => { const b = el('button', '', name); b.type = 'button'; b.onclick = run; return b; };
+const box = (on, label, onpick, cls = '') => { const i = el('input', cls); i.type = 'checkbox'; i.checked = on; if (label) i.setAttribute('aria-label', label); i.onchange = () => onpick(i.checked); return i; };
+const chip = (text, on, onpick) => { const l = el('label', 'chip'); l.append(box(on, '', onpick), text); return l; };
+function drawKinds() {
+  const rows = Object.entries(data.noticeKinds).map(([k, name]) => {
+    const r = el('tr'), a = el('td'), b = el('td'), on = box(!mute.has(k), `发${name}`, v => { mute[v ? 'delete' : 'add'](k); late.disabled = !v; changed(); }, 'sw'), late = box(pass.has(k), `免打扰时也发${name}`, v => { pass[v ? 'add' : 'delete'](k); changed(); }, 'sw');
+    on.disabled = data.neverMute.includes(k); late.disabled = mute.has(k);
+    a.append(on); b.append(late); r.append(el('td', '', name), a, b);
+    return r;
+  });
+  const head = el('tr'); head.append(el('th'), el('th', '', '发'), el('th', '', '免打扰时也发'));
+  $('kinds').replaceChildren(head, ...rows);
 }
-function fillChat() {
-  const c = chatEdits[$('chat').value] || savedChat($('chat').value);
-  $('persona').value = c.persona; $('notes').value = c.notes.join('\n');
+function drawPrograms() {
+  const who = ['filehelper', ...[...alts.keys()].filter(id => data.friends.some(f => f.wxid === id))];
+  $('programs').replaceChildren(...programs.map(p => {
+    const d = el('div', 'program'), top = el('div', 'head'), late = el('label', 'pass'), chips = el('div', 'chips');
+    const rest = p.name === REST, name = el('b', '', rest ? '没单独设过的程序' : p.label || p.name);
+    late.append(box(p.pass, '', v => { p.pass = v; changed(); }), '免打扰时也发');
+    top.append(name, ...(rest ? [] : [button('改名', () => {
+      const input = Object.assign(el('input'), { type: 'text', maxLength: 30, value: p.label || p.name });
+      input.onblur = () => { p.label = input.value.trim() === p.name ? '' : input.value.trim(); drawPrograms(); changed(); };
+      input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+      name.replaceWith(input); input.focus(); input.select();
+    }), button('删掉', () => { programs = programs.filter(x => x !== p); drawPrograms(); changed(); })]), late);
+    chips.append(...who.map(id => chip(named(id), p.to.includes(id), v => { p.to = v ? [...p.to, id] : p.to.filter(x => x !== id); none.hidden = p.to.length > 0; changed(); })));
+    const none = el('p', '', '谁都没选，只记在下面，不发。'); none.hidden = p.to.length > 0;
+    d.append(top, el('div', 'sub', rest ? '新程序第一次发来时照这里发，之后会单独列出来。' : `文件名写成 ${p.name}.txt，后面加日期、数字也认`), chips, none);
+    return d;
+  }));
 }
-$('chat').onchange = fillChat;
-$('persona').oninput = $('notes').oninput = () => {
-  const key = $('chat').value, c = { persona: $('persona').value.trim(), notes: $('notes').value.split('\n').map(s => s.trim()).filter(Boolean) };
-  if (JSON.stringify(c) === JSON.stringify(savedChat(key))) delete chatEdits[key]; else chatEdits[key] = c;
-  typed('chats');
+$('addProgram').onsubmit = e => {
+  e.preventDefault();
+  const name = $('programNew').value.trim().replace(/[\s_.-]*\d[\d\s_.:-]*$/, ''); // 结尾的数字应用不认，见 bot.js 的 programName
+  if (!name || programs.some(p => p.name === name)) { show(name ? `“${name}”已经在上面了。` : '名字不能是空的，也不能只有数字。', true); return; }
+  programs.splice(-1, 0, { name, to: ['filehelper'], pass: false });
+  $('programNew').value = '';
+  drawPrograms(); changed();
+};
+$('copyHow').onclick = async () => { try { await navigator.clipboard.writeText($('notifyHow').textContent); show('复制了。'); } catch { show('没复制成，点一下那段文字再按 Ctrl+C。', true); } };
+const shortTime = t => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+function item(t, sub, text, ...buttons) { // 一行：时间、小字说明、内容（点一下展开）、按钮
+  const r = el('div', 'item'), mid = el('div'), said = el('div', 'said', text), side = el('div', 'btns');
+  said.onclick = () => said.classList.toggle('open');
+  mid.append(el('div', 'sub', sub), said);
+  side.append(...buttons.map(([name, run, main]) => { const b = el('button', main ? 'main' : '', name); b.onclick = () => run(b); return b; }));
+  r.append(...(t ? [el('time', '', shortTime(t))] : []), mid, side);
+  return r;
+}
+const act = (url, body, done) => async b => { // 按一下就去做，做完重新读
+  b.disabled = true;
+  try { await call(url, body); if (done) show(done); } catch (e) { show(e.message, true); }
+  b.disabled = false;
+  loadMore();
+};
+async function loadMore() { // 定时、发过的通知、自己记下的
+  let got;
+  try { got = await call('/api/more'); } catch { return; } // 没连上时左下角已经写了
+  const now = JSON.stringify(got);
+  if (!data || now === moreText) return; // 没变就不重画，展开着的不会合上
+  moreText = now; more = got;
+  const fresh = got.programs.filter(p => !data.programs.some(o => o.name === p.name));
+  $('notifyHow').textContent = `做完后，在 ${got.notifyDir} 里放一个 UTF-8 编码的 txt，文件名写“程序名-时间.txt”，内容就是要发到我微信的话，最多 3000 字。`;
+  if (fresh.length) { data.programs.splice(-1, 0, ...fresh); programs.splice(-1, 0, ...structuredClone(fresh)); saved.programs = pack({ programs: data.programs }).programs; drawPrograms(); }
+  drawJobs(); drawNotices(); drawLearned();
+}
+function drawNotices() {
+  const list = more.notices.filter(n => !onlyLost || ['failed', 'held'].includes(n.state));
+  const how = { sending: () => '正在发', sent: () => '发了', held: () => '免打扰，先攒着', off: () => '没选谁收，没发', failed: n => `没发成：${n.error}` };
+  $('notices').replaceChildren(...list.map(n => {
+    const r = item(n.t, `${n.from || n.kind}${n.chat ? ` → ${n.chat}` : ''} · ${how[n.state](n)}`, n.text, ...(n.state === 'failed' ? [['重发', act('/api/resend', { id: n.id }, '重新发了。')]] : n.state === 'held' ? [['现在发', act('/api/resend', { id: n.id }, '发了。')]] : []));
+    if (n.state === 'failed') r.querySelector('.sub').classList.add('bad');
+    return r;
+  }));
+  if (!list.length) $('notices').append(el('div', 'empty', onlyLost ? '没有没发成的。' : '还没有发过。'));
+}
+segment('noticeFilter', 'noticeFilter', [[false, '全部'], [true, '没发成和攒着的']], onlyLost, v => { onlyLost = v; if (more) drawNotices(); });
+function drawLearned() {
+  $('learnedTitle').textContent = more.learned.length ? `自己记下的（${more.learned.length}）` : '自己记下的，还没有';
+  $('learned').replaceChildren(...more.learned.map(l => item(l.t, `${l.chat}${l.files ? ` · 写进${l.files.map(f => `《${f}》`).join('')}` : ''}${l.old ? ` · 原来是：${l.old}` : ''}${l.problem ? ` · ${l.problem}` : ''}${l.undone ? ' · 已撤掉' : ''}`, l.text, ...(l.undone ? [] : [['撤掉', async b => { await flush(); await act('/api/undo', { id: l.id }, '撤掉了。')(b); load(); }]]))));
+}
+
+// 定时
+const WEEK = ['一', '二', '三', '四', '五', '六', '日'];
+function drawJobs() {
+  $('addBrief').hidden = more.jobs.some(j => j.brief);
+  $('jobs').replaceChildren(...more.jobs.map(j => {
+    const parts = j.brief && Object.entries(more.briefParts).filter(([k]) => j.brief[k]).map(([k, name]) => k === 'feed' && j.brief.topics ? `动态（${j.brief.topics.replace(/\s*\n\s*/g, '、')}）` : k === 'weather' ? `天气（${j.brief.city || '还没填城市'}）` : name);
+    const sub = `${j.when} · ${j.chat}${j.paused ? ' · 暂停中' : ` · 下次 ${shortTime(j.next)}`}${j.every ? ` · 做了 ${j.done} 次，最多 ${j.times} 次` : ''}`;
+    return item(0, sub, j.brief ? `早报：${parts.join('、') || '什么都没选'}` : `${j.toName ? `给${j.toName}发：` : j.remind ? '提醒：' : ''}${j.text}`,
+      ['改', () => openJob(j)], [j.paused ? '接着做' : '暂停', act('/api/job', { id: j.id, action: j.paused ? 'resume' : 'pause' })],
+      ['删除', async b => { if (await sure('删掉这个定时？', j.brief ? '早报就不发了，以后可以再加。' : j.text, '删掉')) act('/api/job', { id: j.id, action: 'remove' })(b); }]);
+  }));
+  if (!more.jobs.length) $('jobs').append(el('div', 'empty', '还没有定时。在微信里说“每天早上 8 点提醒我喝水”就能定。'));
+}
+let job, jobDays, briefOn; // 正在改哪个
+function openJob(j) {
+  job = j; jobDays = new Set(j.days?.length ? j.days : []); briefOn = { ...j.brief };
+  $('jobTitle').textContent = j.brief ? '早报' : '改定时';
+  for (const o of $('jobHow').options) o.hidden = o.disabled = !!j.brief && ['once', 'every'].includes(o.value);
+  $('jobHow').value = j.every ? 'every' : !j.time ? 'once' : j.days.length ? 'week' : 'day';
+  $('jobTime').value = j.time || '08:00'; $('jobOnce').value = new Date(j.next).toLocaleString('sv').slice(0, 16).replace(' ', 'T');
+  $('jobEvery').value = j.every || 30; $('jobTimes').value = j.times || 10;
+  $('jobText').value = j.brief ? '' : j.text; $('jobText').required = !j.brief; $('jobRemind').checked = !!j.remind; $('jobRemindRow').hidden = !!j.toName;
+  $('jobPlain').hidden = !!j.brief; $('jobBrief').hidden = !j.brief;
+  $('jobDays').replaceChildren(...WEEK.map((w, i) => chip(`周${w}`, jobDays.has(i + 1), v => jobDays[v ? 'add' : 'delete'](i + 1))));
+  $('briefCity').value = briefOn.city || ''; $('briefTopics').value = briefOn.topics || ''; $('topicsRow').hidden = !briefOn.feed;
+  $('briefParts').replaceChildren(...Object.entries(more.briefParts).map(([k, name]) => chip(name, briefOn[k], v => { briefOn[k] = v; $('topicsRow').hidden = !briefOn.feed; })));
+  $('jobError').textContent = '';
+  drawHow();
+  $('jobBox').showModal();
+}
+function drawHow() {
+  const how = $('jobHow').value;
+  $('jobTime').hidden = !['day', 'week'].includes(how); $('jobOnce').hidden = how !== 'once'; $('jobDays').hidden = how !== 'week'; $('jobEveryRow').hidden = how !== 'every';
+}
+$('jobHow').onchange = drawHow;
+$('jobCancel').onclick = () => $('jobBox').close();
+$('jobForm').onsubmit = async e => {
+  e.preventDefault();
+  const how = $('jobHow').value;
+  if (how === 'week' && !jobDays.size) { $('jobError').textContent = '选一下是周几。'; return; }
+  const when = how === 'every' ? { every: Number($('jobEvery').value), times: Number($('jobTimes').value) } : how === 'once' ? { once: $('jobOnce').value } : { time: $('jobTime').value, days: how === 'week' ? [...jobDays] : [] };
+  try { await call('/api/job', { id: job.id, action: 'edit', ...when, ...(job.brief ? { brief: { ...briefOn, city: $('briefCity').value, topics: $('briefTopics').value } } : { text: $('jobText').value, remind: $('jobRemind').checked }) }); } catch (err) { $('jobError').textContent = err.message; return; }
+  $('jobBox').close(); loadMore();
+};
+$('addBrief').onclick = async () => {
+  try { await call('/api/job', { action: 'brief' }); await loadMore(); openJob(more.jobs.find(j => j.brief)); } catch (e) { show(e.message, true); }
 };
 
 // ---------- 自动保存：点选的马上存，打字的等离开输入框再存 ----------
@@ -907,6 +1138,8 @@ const payload = () => ({
   chatAi: aiChats().filter(k => chatAi.has(k)).sort().map(wxid => ({ wxid, ...chatAi.get(wxid) })), defaults: [...defaults].sort().map(([engine, model]) => ({ engine, model })), autoSwitch: $('autoSwitch').checked,
   limits: { alt: Number($('limitAlt').value), group: Number($('limitGroup').value) },
   alerts: $('alerts').value.split('\n').map(s => s.trim()).filter(Boolean), skills: $('skillsOn').checked,
+  progressAfter: Number($('progressAfter').value), idle: Number($('idle').value), longTip: Number($('longTip').value), stickers: $('stickers').checked, autoNote: { on: $('autoNote').checked, push: $('autoPush').checked },
+  mute: [...mute].sort(), quiet: { on: $('quietOn').checked, from: $('quietFrom').value, to: $('quietTo').value, pass: [...pass].sort() }, programs,
   workDir: $('workDir').value.trim(), memory: { on: $('memOn').checked, dir: $('memDir').value.trim() },
 });
 const TOGETHER = ['alts', 'groups', 'admins']; // 这三样互相牵着，要一起存
@@ -941,7 +1174,8 @@ async function saveAll() {
         }
         saved.chats = '{}';
       }
-      if (keys === TOGETHER) { data.alts = [...alts.values()]; data.selected = [...groups.values()]; drawChats(); }
+      if (keys === TOGETHER) { data.alts = [...alts.values()]; data.selected = [...groups.values()]; }
+      if (next === 'programs') data.programs = structuredClone(p.programs);
       show('');
     } catch (e) { for (const k of keys) failed[k] = { value: now[k], error: e.message, offline: e instanceof TypeError }; }
   }
@@ -968,13 +1202,13 @@ function typed(key) { typing.add(key); changed(); }
 
 function changed() {
   for (const id of admins) if (!alts.has(id)) admins.delete(id);
-  drawChosen();
-  $('memDir').disabled = document.querySelector('[data-pick=memDir]').disabled = !$('memOn').checked;
+  drawList();
+  $('pushRow').hidden = !$('autoNote').checked || !$('memDir').value.trim();
+  $('quietTime').hidden = !$('quietOn').checked; $('kinds').className = `kinds${$('quietOn').checked ? '' : ' off'}`;
   $('directNote').hidden = !$('direct').checked;
   const prefix = $('prefix').value.trim();
   $('sampleAsk').textContent = prefix ? `${prefix} 今天天气怎么样` : $('at').checked ? '@大号 今天天气怎么样' : '（没有触发方式，它不会回）';
   $('anyNote').hidden = $('anyPrefix').disabled = !$('anyPrivate').checked && !$('anyGroups').checked;
-  drawChatAi();
   $('archiveNote').hidden = !$('archiveOn').checked;
   $('sampleQuote').hidden = !$('replyQuote').checked;
   $('sampleQuote').textContent = `引用　小号：${$('sampleAsk').textContent}`;
@@ -982,12 +1216,12 @@ function changed() {
   const fill = id => $(id).value.replaceAll('{模型}', () => /^[A-Z][a-z]+ \d/.test(name) ? `Claude ${name}` : name).replaceAll('{强度}', ai.effort || 'medium');
   $('sampleAnswer').textContent = `${$('replyAt').checked ? '@小号 ' : ''}${fill('wrapPrefix')}晴，最高 12 度。${fill('wrapSuffix')}`;
   for (const b of all('[data-token]')) b.disabled = $('wrapSuffix').value.includes(b.dataset.token.slice(-4));
-  const now = { people: alts.size + groups.size || '', call: $('anyPrivate').checked ? '私聊全开' : '', ai: engineName(ai.engine), skills: $('skillsOn').checked ? '' : '关', watch: payload().alerts.length || '', power: $('direct').checked ? '直接执行' : '' };
+  const now = { chats: alts.size + groups.size || '', model: engineName(ai.engine), notice: $('quietOn').checked ? '免打扰' : '', more: $('direct').checked ? '直接执行' : '' };
   for (const b of all('[data-tab]')) { const s = b.querySelector('small'); s.textContent = now[b.dataset.tab] ?? ''; s.title = s.textContent; s.hidden = !s.textContent; }
   showState();
   if (saved && data.current && unsaved(pack(payload())).some(k => !typing.has(k))) later();
 }
-const TYPED = { prefix: 'trigger', wrapPrefix: 'wrap', wrapSuffix: 'wrap', workDir: 'workDir', memDir: 'memory', shortcuts: 'shortcuts', anyPrefix: 'anywhere', alerts: 'alerts', limitAlt: 'limits', limitGroup: 'limits', modelName: 'ai', persona: 'chats', notes: 'chats' }; // 输入框属于哪一项
+const TYPED = { prefix: 'trigger', wrapPrefix: 'wrap', wrapSuffix: 'wrap', workDir: 'workDir', memDir: 'memory', shortcuts: 'shortcuts', anyPrefix: 'anywhere', alerts: 'alerts', limitAlt: 'limits', limitGroup: 'limits', modelName: 'ai', persona: 'chats', notes: 'chats', progressAfter: 'progressAfter', idle: 'idle', longTip: 'longTip', quietFrom: 'quiet', quietTo: 'quiet' }; // 输入框属于哪一项
 for (const [id, key] of Object.entries(TYPED)) {
   $(id).oninput ||= () => typed(key);
   $(id).onblur = () => { if (typing.delete(key)) later(0); };
@@ -997,7 +1231,7 @@ for (const b of all('[data-token]')) b.onclick = () => { // 单独占一行，�
   $('wrapSuffix').value = `${old}${/\{(模型|强度)\}$/.test(old) ? ' · ' : '\n'}${b.dataset.token}`;
   changed();
 };
-for (const id of ['at', 'cuePriv', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'idleReport', 'compact', 'anyPrivate', 'anyGroups', 'skillsOn', 'autoSwitch']) $(id).onchange = changed;
+for (const id of ['at', 'cuePriv', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'idleReport', 'compact', 'anyPrivate', 'anyGroups', 'skillsOn', 'autoSwitch', 'stickers', 'autoNote', 'autoPush', 'quietOn']) $(id).onchange = changed;
 $('memOn').onchange = async () => {
   if ($('memOn').checked && !$('memDir').value.trim()) { // 还没选文件夹就先选，选了才算打开
     $('memOn').checked = false;
@@ -1028,15 +1262,20 @@ function fillForm() { // 按保存着的设置填好整页
     if (![...s.options].some(o => Number(o.value) === value)) { const o = el('option', '', text); o.value = value; s.append(o); }
     s.value = value;
   };
-  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`); choose('idleReport', data.idleReport, `每 ${data.idleReport} 分钟也报一次`); choose('compact', data.compact, `到 ${data.compact} 万 token 左右`);
+  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`); choose('idleReport', data.idleReport, `每 ${data.idleReport} 分钟也报一次`); choose('compact', data.compact, `超过 ${data.compact} 万 token`);
+  $('progressAfter').value = data.progressAfter || ''; $('idle').value = data.idle; $('longTip').value = data.longTip || ''; $('stickers').checked = data.stickers;
+  $('autoNote').checked = data.autoNote.on; $('autoPush').checked = data.autoNote.push;
+  mute = new Set(data.mute); pass = new Set(data.quiet.pass); programs = structuredClone(data.programs);
+  $('quietOn').checked = data.quiet.on; $('quietFrom').value = data.quiet.from; $('quietTo').value = data.quiet.to;
+  $('guide').hidden = data.guided;
   $('anyPrivate').checked = data.anywhere.private; $('anyGroups').checked = data.anywhere.groups; $('anyPrefix').value = data.anywhere.prefix;
   defaults = new Map(data.defaults.map(d => [d.engine, d.model])); $('autoSwitch').checked = data.autoSwitch;
-  chatAi = new Map(data.chatAi.map(({ wxid, ...own }) => [wxid, own])); drawnChatAi = '';
+  chatAi = new Map(data.chatAi.map(({ wxid, ...own }) => [wxid, own]));
   $('limitAlt').value = data.limits.alt || ''; $('limitGroup').value = data.limits.group || ''; $('alerts').value = data.alerts.join('\n'); $('skillsOn').checked = data.skills;
   $('archiveOn').checked = data.archive.on; $('archiveDir').textContent = data.archiveDir;
   $('workDir').value = data.workDir; $('memOn').checked = data.memory.on; $('memDir').value = data.memory.dir;
   for (const id of members.keys()) if (!groups.has(id)) members.delete(id);
-  chatEdits = {}; drawChats(); drawApis();
+  chatEdits = {}; fillChat(); drawApis(); drawKinds(); drawPrograms();
   typing.clear(); failed = {}; saved = pack(payload());
   drawAi(); drawDefaults(); drawFriends(); drawGroups(); changed();
   return Promise.all([...groups.values()].filter(g => !members.get(g.wxid)).map(loadMembers));
@@ -1057,14 +1296,9 @@ async function load(wanted = acc) {
     s.onchange = async () => { await flush(); load(s.value); };
     $('account').append(s);
   } else $('account').append(data.accounts[0].name);
-  $('noTalks').hidden = data.talks.length > 0;
-  $('talks').replaceChildren(...data.talks.map(t => {
-    const b = el('button', '', t.name);
-    b.onclick = async () => { try { await call('/api/open', { key: t.wxid }); show(`已在 Claude 桌面版打开“${t.name}”。`); } catch (e) { show(e.message, true); } };
-    return b;
-  }));
   members.clear();
   openTab(page);
+  if (!data.alts.length && !data.selected.length) openAdder(true);
   await fillForm();
 }
 
@@ -1114,7 +1348,7 @@ for (const b of all('[data-pick]')) b.onclick = async () => {
 $('cancel').onclick = () => $('picker').close('');
 $('choose').onclick = () => $('picker').close(here);
 
-openTab('dash');
+openTab('home');
 load();
 readModels();
 </script>
