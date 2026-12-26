@@ -103,12 +103,14 @@
   th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--dim); font-weight: 400; white-space: nowrap; }
   td.nw { white-space: nowrap; }
+  td.two { white-space: pre; }
+  td.where { min-width: 112px; }
   td button { padding: 2px 12px; white-space: nowrap; }
   .steps { display: grid; gap: 8px; background: var(--in); border-radius: 14px; padding: 12px 16px; }
   .steps > div { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 0 10px; }
   .steps time { color: var(--dim); }
   .steps pre { grid-column: 2; margin: 2px 0 0; color: var(--dim); font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow-y: auto; }
-  td.ok { color: var(--ok); } td.fail { color: var(--bad); min-width: 200px; } td.stop { color: var(--dim); }
+  td.ok { color: var(--ok); } td.fail { color: var(--bad); min-width: 140px; } td.stop { color: var(--dim); }
 
   .list { height: 340px; overflow-y: auto; margin: 0 -8px; }
   .row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; }
@@ -231,10 +233,12 @@
         <p class="note" id="anyNote">回答直接发在那个聊天里，对方看得到，别在那里问私事。要你同意的事、命令的结果和报错会发到文件传输助手。暗号选一个你平时不会用来开头的词。</p>
       </section>
       <section>
-        <div><h2><label for="prefix">小号在群里怎么叫它</label></h2><p>小号发的消息以这个前缀开头，或者 @大号，它才会回。同一个群里的小号共用这个群的对话。小号私聊大号不用前缀。</p></div>
+        <div><h2><label for="prefix">小号怎么叫它</label></h2><p>在群里，小号发的消息以这个前缀开头，或者 @大号，它才会回。同一个群里的小号共用这个群的对话。</p></div>
         <input type="text" id="prefix" placeholder="前缀，例如 # 或 小助手" spellcheck="false">
-        <label class="check">@大号 也算<input type="checkbox" id="at"></label>
-        <div class="field"><label for="follow">叫一次之后，接着说不用再叫</label><select id="follow"><option value="0">关，每次都要叫</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select>
+        <label class="check">群里 @大号 也算<input type="checkbox" id="at"></label>
+        <label class="check">小号私聊也要加这个前缀<input type="checkbox" id="cuePriv"></label>
+        <p class="note">没加的不看，不花额度；前缀空着时私聊用 #。关掉就每句都看，你也在那个聊天里说话时，要靠 AI 分辨是不是找它，很费额度。</p>
+        <div class="field"><label for="follow">群里叫一次之后，接着说不用再叫</label><select id="follow"><option value="0">关，每次都要叫</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select>
           <p>图片和表情也认。@别人、引用别人的话不算，明显是说给群友的它也不插嘴。发“结束”马上停。</p></div>
       </section>
       <section>
@@ -299,6 +303,11 @@
         <p class="note">没登录、额度用完、连不上这些都算。按上面从上到下的顺序换，十分钟后再试原来那个。聊的内容会发给换过去的那家，按用量付费的会花钱。</p>
       </section>
       <section>
+        <div><h2>对话太长时自动压缩</h2><p>每说一句，前面聊过的都要重读一遍，越长越费额度。压缩是把旧的变成摘要，要半分钟左右，细节会少一些。</p></div>
+        <div class="field"><label for="compact">什么时候压缩</label><select id="compact"><option value="10">到 10 万 token 左右</option><option value="15">到 15 万 token 左右</option><option value="20">到 20 万 token 左右</option><option value="30">到 30 万 token 左右</option><option value="0">不管，快满了再说</option></select></div>
+        <p class="note">只管微信自己的对话。切换过来的电脑项目不压缩，免得丢了细节。</p>
+      </section>
+      <section>
         <div><h2>某个聊天想用别的</h2><p>不用管就都跟上面一样。例如只让某个群用又快又省的 Haiku，就在这里选。</p></div>
         <div class="rows" id="chatAi"></div>
       </section>
@@ -341,7 +350,7 @@
         <div class="btns" id="talks"></div>
       </section>
       <section>
-        <div class="strip"><div><h2>每次运行</h2><p>留 30 天，只存在这台电脑上。点“看步骤”能看到每一步做了什么，聊天内容只记开头 50 个字。</p></div><div class="seg" id="runFilter" role="radiogroup" aria-label="看哪些"></div></div>
+        <div class="strip"><div><h2>每次运行</h2><p>留 30 天，只存在这台电脑上。点“看步骤”能看到每一步做了什么，聊天内容只记开头 50 个字，像密码的会遮掉。</p></div><div class="seg" id="runFilter" role="radiogroup" aria-label="看哪些"></div></div>
         <div class="wrap"><table id="runTable"></table></div>
         <button id="moreRuns" style="justify-self:center" hidden>再看 50 条</button>
       </section>
@@ -499,11 +508,16 @@ function drawDash() {
   $('rank').replaceChildren(...ranked.map(c => { const r = el('div'), i = el('i'); i.style.width = `${c.n / ranked[0].n * 100}%`; r.append(el('span', '', c.name), el('em', '', `${c.n} 次，${wan(c.in + c.out)} token`), i); return r; }));
   if (!ranked.length) $('rank').append(el('div', 'empty', '这段时间还没用过。'));
 }
+// “Claude · 默认模型（Opus 5.6） · 默认强度”分两行，省得挤成四五行
+function aiLines(text) {
+  const [engine, model, effort] = text.split(' · ');
+  return model ? `${model.replace(/^默认模型（(.+)）$/, '$1')}\n${engine} · ${effort}` : text;
+}
 function drawRuns() {
   const list = stats.runs.filter(r => !onlyFailed || r.end === 'fail').reverse();
   const long = ms => ms < 60000 ? `${Math.max(1, Math.floor(ms / 1000))} 秒` : `${Math.floor(ms / 60000)} 分 ${Math.floor(ms % 60000 / 1000)} 秒`;
   table('runTable', ['时间', '在哪', '用的 AI', '用时', 'token', '结果', ''], list.slice(0, shownRuns).map(r => [
-    [new Date(r.t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'nw'], r.chat, r.ai, [long(r.ms), 'nw'], [r.in + r.out ? wan(r.in + r.out) : '—', 'nw'],
+    [new Date(r.t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'nw'], [r.chat, 'where'], [aiLines(r.ai), 'two'], [long(r.ms), 'nw'], [r.in + r.out ? wan(r.in + r.out) : '—', 'nw'],
     [{ ok: '完成', stop: '停止了', fail: `没成功：${r.error}` }[r.end], r.end], '']));
   const rows = [...$('runTable').rows].slice(1);
   const wide = (cls, ...inside) => { const r = el('tr'), c = el('td', cls); c.colSpan = 7; c.append(...inside); r.append(c); return r; };
@@ -886,10 +900,10 @@ $('persona').oninput = $('notes').oninput = () => {
 // ---------- 自动保存：点选的马上存，打字的等离开输入框再存 ----------
 const payload = () => ({
   acc, alts: [...alts.keys()], groups: [...groups.keys()], admins: [...admins], adminDirect: $('direct').checked, ai,
-  trigger: { prefix: $('prefix').value, at: $('at').checked }, wrap: { prefix: $('wrapPrefix').value, suffix: $('wrapSuffix').value },
+  trigger: { prefix: $('prefix').value, at: $('at').checked, priv: $('cuePriv').checked }, wrap: { prefix: $('wrapPrefix').value, suffix: $('wrapSuffix').value },
   groupReply: { quote: $('replyQuote').checked, at: $('replyAt').checked }, archive: { on: $('archiveOn').checked, days: Number($('archiveDays').value) },
   shortcuts: $('shortcuts').value.split('\n').filter(l => l.trim()).map(l => { const [, name, text] = l.match(/^([^=＝]*)[=＝](.*)$/) || [, l, '']; return { name: name.trim(), text: text.trim() }; }),
-  chats: chatEdits, follow: Number($('follow').value), idleReport: Number($('idleReport').value), anywhere: { private: $('anyPrivate').checked, groups: $('anyGroups').checked, prefix: $('anyPrefix').value.trim() },
+  chats: chatEdits, follow: Number($('follow').value), idleReport: Number($('idleReport').value), compact: Number($('compact').value), anywhere: { private: $('anyPrivate').checked, groups: $('anyGroups').checked, prefix: $('anyPrefix').value.trim() },
   chatAi: aiChats().filter(k => chatAi.has(k)).sort().map(wxid => ({ wxid, ...chatAi.get(wxid) })), defaults: [...defaults].sort().map(([engine, model]) => ({ engine, model })), autoSwitch: $('autoSwitch').checked,
   limits: { alt: Number($('limitAlt').value), group: Number($('limitGroup').value) },
   alerts: $('alerts').value.split('\n').map(s => s.trim()).filter(Boolean), skills: $('skillsOn').checked,
@@ -983,7 +997,7 @@ for (const b of all('[data-token]')) b.onclick = () => { // 单独占一行，�
   $('wrapSuffix').value = `${old}${/\{(模型|强度)\}$/.test(old) ? ' · ' : '\n'}${b.dataset.token}`;
   changed();
 };
-for (const id of ['at', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'idleReport', 'anyPrivate', 'anyGroups', 'skillsOn', 'autoSwitch']) $(id).onchange = changed;
+for (const id of ['at', 'cuePriv', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'idleReport', 'compact', 'anyPrivate', 'anyGroups', 'skillsOn', 'autoSwitch']) $(id).onchange = changed;
 $('memOn').onchange = async () => {
   if ($('memOn').checked && !$('memDir').value.trim()) { // 还没选文件夹就先选，选了才算打开
     $('memOn').checked = false;
@@ -1005,7 +1019,7 @@ function fillForm() { // 按保存着的设置填好整页
   acc = data.acc;
   alts = new Map(data.alts.map(a => [a.wxid, a])); groups = new Map(data.selected.map(g => [g.wxid, g])); admins = new Set(data.admins);
   ai = { ...data.ai }; apiOpen = false;
-  $('prefix').value = data.trigger.prefix; $('at').checked = data.trigger.at;
+  $('prefix').value = data.trigger.prefix; $('at').checked = data.trigger.at; $('cuePriv').checked = data.trigger.priv;
   $('direct').checked = data.adminDirect; $('wrapPrefix').value = data.wrap.prefix; $('wrapSuffix').value = data.wrap.suffix;
   $('replyQuote').checked = data.groupReply.quote; $('replyAt').checked = data.groupReply.at;
   $('shortcuts').value = data.shortcuts.map(s => `${s.name} = ${s.text.replace(/\s*\n\s*/g, ' ')}`).join('\n');
@@ -1014,7 +1028,7 @@ function fillForm() { // 按保存着的设置填好整页
     if (![...s.options].some(o => Number(o.value) === value)) { const o = el('option', '', text); o.value = value; s.append(o); }
     s.value = value;
   };
-  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`); choose('idleReport', data.idleReport, `每 ${data.idleReport} 分钟也报一次`);
+  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`); choose('idleReport', data.idleReport, `每 ${data.idleReport} 分钟也报一次`); choose('compact', data.compact, `到 ${data.compact} 万 token 左右`);
   $('anyPrivate').checked = data.anywhere.private; $('anyGroups').checked = data.anywhere.groups; $('anyPrefix').value = data.anywhere.prefix;
   defaults = new Map(data.defaults.map(d => [d.engine, d.model])); $('autoSwitch').checked = data.autoSwitch;
   chatAi = new Map(data.chatAi.map(({ wxid, ...own }) => [wxid, own])); drawnChatAi = '';
