@@ -373,7 +373,7 @@
         <h2>回答的样子</h2>
         <div class="line"><label>前缀<textarea id="wrapPrefix" rows="2" spellcheck="false"></textarea></label><label>后缀<textarea id="wrapSuffix" rows="2" spellcheck="false"></textarea></label></div>
         <div class="btns"><button type="button" data-token="{模型}">后缀加上当前模型</button><button type="button" data-token="{强度}">后缀加上当前强度</button><button type="button" class="q" data-help="加在每次回答的最前面和最后面，可以留空，也可以换行。审批、报错这类通知不加。模型和强度写的是这条回答实际用的。"></button></div>
-        <label class="set"><span>引用你发的那条<button type="button" class="q" data-help="私聊和群里都管用。引用发出去的，手机上能看到，电脑微信的窗口里有时不显示。微信不让引用时，会自动改发普通消息。"></button></span><input type="checkbox" class="sw" id="replyQuote"></label>
+        <div class="set"><label for="replyQuote">引用你发的那条<button type="button" class="q" data-help="私聊和群里都管用。引用比直接发慢一秒多，所以平时直接发；你连着说了几句、群里有人插话、或同时在做几件事时才引用。引用发出去的，手机上能看到，电脑微信的窗口里有时不显示。微信不让引用时，会自动改发普通消息。"></button></label><select id="replyQuote"><option value="smart">分不清回哪句时才引用</option><option value="always">每条都引用，慢一秒多</option><option value="off">不引用</option></select></div>
         <label class="set"><span>群里 @ 提问的人</span><input type="checkbox" class="sw" id="replyAt"></label>
         <label class="set"><span>闲聊时偶尔发个表情<button type="button" class="q" data-help="用你和小号发过的表情，AI 看气氛决定，聊正事不发。在文件传输助手里多发几个你喜欢的，它就有得用。"></button></span><input type="checkbox" class="sw" id="stickers"></label>
         <div class="chat" aria-live="off" aria-label="在群里看起来是这样"><div class="me" id="sampleAsk"></div><div id="sampleAnswer"></div><div id="sampleQuote" hidden></div></div>
@@ -1132,7 +1132,7 @@ $('addBrief').onclick = async () => {
 const payload = () => ({
   acc, alts: [...alts.keys()], groups: [...groups.keys()], admins: [...admins], adminDirect: $('direct').checked, ai,
   trigger: { prefix: $('prefix').value, at: $('at').checked, priv: $('cuePriv').checked }, wrap: { prefix: $('wrapPrefix').value, suffix: $('wrapSuffix').value },
-  groupReply: { quote: $('replyQuote').checked, at: $('replyAt').checked }, archive: { on: $('archiveOn').checked, days: Number($('archiveDays').value) },
+  groupReply: { quote: $('replyQuote').value, at: $('replyAt').checked }, archive: { on: $('archiveOn').checked, days: Number($('archiveDays').value) },
   shortcuts: $('shortcuts').value.split('\n').filter(l => l.trim()).map(l => { const [, name, text] = l.match(/^([^=＝]*)[=＝](.*)$/) || [, l, '']; return { name: name.trim(), text: text.trim() }; }),
   chats: chatEdits, follow: Number($('follow').value), idleReport: Number($('idleReport').value), compact: Number($('compact').value), anywhere: { private: $('anyPrivate').checked, groups: $('anyGroups').checked, prefix: $('anyPrefix').value.trim() },
   chatAi: aiChats().filter(k => chatAi.has(k)).sort().map(wxid => ({ wxid, ...chatAi.get(wxid) })), defaults: [...defaults].sort().map(([engine, model]) => ({ engine, model })), autoSwitch: $('autoSwitch').checked,
@@ -1210,7 +1210,7 @@ function changed() {
   $('sampleAsk').textContent = prefix ? `${prefix} 今天天气怎么样` : $('at').checked ? '@大号 今天天气怎么样' : '（没有触发方式，它不会回）';
   $('anyNote').hidden = $('anyPrefix').disabled = !$('anyPrivate').checked && !$('anyGroups').checked;
   $('archiveNote').hidden = !$('archiveOn').checked;
-  $('sampleQuote').hidden = !$('replyQuote').checked;
+  $('sampleQuote').hidden = $('replyQuote').value !== 'always';
   $('sampleQuote').textContent = `引用　小号：${$('sampleAsk').textContent}`;
   const name = niceModel(ai.engine === 'claude' && models?.claude.names?.[ai.model] || ai.model || '默认模型');
   const fill = id => $(id).value.replaceAll('{模型}', () => /^[A-Z][a-z]+ \d/.test(name) ? `Claude ${name}` : name).replaceAll('{强度}', ai.effort || 'medium');
@@ -1255,7 +1255,7 @@ function fillForm() { // 按保存着的设置填好整页
   ai = { ...data.ai }; apiOpen = false;
   $('prefix').value = data.trigger.prefix; $('at').checked = data.trigger.at; $('cuePriv').checked = data.trigger.priv;
   $('direct').checked = data.adminDirect; $('wrapPrefix').value = data.wrap.prefix; $('wrapSuffix').value = data.wrap.suffix;
-  $('replyQuote').checked = data.groupReply.quote; $('replyAt').checked = data.groupReply.at;
+  $('replyQuote').value = data.groupReply.quote; $('replyAt').checked = data.groupReply.at;
   $('shortcuts').value = data.shortcuts.map(s => `${s.name} = ${s.text.replace(/\s*\n\s*/g, ' ')}`).join('\n');
   const choose = (id, value, text) => { // 在微信里能设成清单以外的数
     const s = $(id);

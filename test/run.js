@@ -19,6 +19,7 @@ let valid = 'tok1', sock, refreshes = 0, failText = false; // failText：假装�
 const sent = [], logs = [], uploads = {}, calls = []; // calls：调过的其他微信接口
 const MISSING = new Set(); // 假装是旧版扶摇，没有这个接口
 const REFUSE = new Set(); // 假装微信不支持的接口
+let leftover = []; // 应用停掉前还留着的 Claude 进程，停掉后也要没了
 const media = {}, READS = {}; // 假装微信里能下载到的图片和文件；只看不改的接口返回什么
 const friends = ['林小满', '老周', '<img src=x onerror=alert(1)>', '陈师傅装修', '表姐'];
 const CONTACTS = [
@@ -512,7 +513,7 @@ const groups = {
     assert.equal((await set({})).status, 200); await nextIn('filehelper', '默认都是关的', /^设置已更新/);
     talk('li', '路人李', '关着的时候说的'); await sleep(1000); assert(!fs.existsSync(file)); console.log('✔ 没打开时不存');
     assert.match((await (await set({ archive: { on: true, days: -1 } })).json()).error, /0 到 3650/);
-    assert.equal((await set({ archive: { on: true, days: 30 }, groupReply: { quote: true, at: true } })).status, 200); await nextIn('filehelper', '打开', /回复时引用你发的那条：开　群里 @提问的人：开\n[^]*群聊记录：开，留 30 天$/m);
+    assert.equal((await set({ archive: { on: true, days: 30 }, groupReply: { quote: 'always', at: true } })).status, 200); await nextIn('filehelper', '打开', /回复时引用你发的那条：每条都引用　群里 @提问的人：开\n[^]*群聊记录：开，留 30 天$/m);
     fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, [now - 40 * 86400, now - 2 * 86400].map((t, i) => JSON.stringify({ t, w: 'li', n: '老名字', k: 'text', s: ['四十天前', '前天说要带榴莲'][i] }) + '\n').join('') + '{"坏的一行');
     fs.appendFileSync(file, '\n');
     talk('li', '路人李', '周六下午去爬山，两点集合'); talk('li', '路人李', '记得带水'); talk('wang', '小王', '我不去，要加班'); talk('li', '路人李', '别的群的话', { chat: 'g3@chatroom' });
@@ -1055,12 +1056,34 @@ const groups = {
     MISSING.add('/messages/image-batch'); const from = sent.length; msg('再把 p1.png 和 p2.png 发一次，发完只回复：好了');
     await until('旧版扶摇一张张发', () => sent.slice(from).filter(m => /^\[image\] p[12]\.png/.test(m.text)).length === 2); console.log('✔ 旧版扶摇没有这个接口，改成一张张发'); await until('答复', () => sent.slice(from).some(m => /^【AI】/.test(m.text)));
   },
-  async quote() { // 每条回复都引用主人发的那条，几句合成一条回
+  async warm() { // 答完不关，下一句接着用；设置变了、别处写过、新对话就换掉；最多留 3 个；停止、后台命令照常
+    const work = path.join(fs.realpathSync.native(dataDir), 'work'), home = path.join(os.homedir(), '.claude'); fs.mkdirSync(work);
+    const ids = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8')).sessions, alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+    const pidOf = id => fs.readdirSync(path.join(home, 'sessions')).filter(f => f.endsWith('.json')).flatMap(f => { try { const s = JSON.parse(fs.readFileSync(path.join(home, 'sessions', f), 'utf8')); return s.sessionId === id && alive(s.pid) ? [s.pid] : []; } catch { return []; } })[0];
+    const kept = async (slot = 'filehelper') => { await sleep(700); return pidOf(ids()[slot]); }, n = (what, re) => nextIn('filehelper', what, re);
+    const timed = async run => { const t = Date.now(); await run(); return Date.now() - t; };
+    assert.equal((await save({ acc: 'boss', alts: ['alt', 'alt2'], groups: [GROUP], workDir: work, memory: { on: false, dir: '' }, adminDirect: true })).status, 200); await n('设置', /设置已更新/);
+    const slow = await timed(() => { msg('暗号是“蓝鲸42”，只回复：记住了'); return n('第一句', /记住/); }); const a = await kept(); assert(a, '答完没留着');
+    const fast = await timed(() => { msg('暗号是什么？只回复暗号'); return n('第二句', /蓝鲸42/); }); assert.equal(await kept(), a, '没接着用'); console.log(`✔ 接着用同一个进程，第一句 ${slow} 毫秒，第二句 ${fast} 毫秒`);
+    msg('用 Bash 运行 echo 海豚7，只回复输出的内容'); await n('接着用时能用工具', /海豚7/); assert.equal(await kept(), a);
+    msg('人设 每句话结尾加一个“喵”字'); await n('换人设', /按这个人设/); msg('暗号是什么？只回复一句话'); await n('设置变了，换一个，前面的还记得', /蓝鲸42[^]*喵/); const b = await kept(); assert(b && b !== a); assert(!alive(a), '旧的没关');
+    const dir = fs.readdirSync(path.join(home, 'projects')).map(d => path.join(home, 'projects', d, `${ids().filehelper}.jsonl`)).find(f => fs.existsSync(f)); fs.appendFileSync(dir, '\n');
+    msg('暗号是什么？只回复暗号'); await n('别处写过，重新读', /蓝鲸42/); const c = await kept(); assert(c && c !== b); assert(!alive(b));
+    msg('用 Bash 前台运行 sleep 40，结束后回复：睡醒了'); await until('开始跑', () => fs.readdirSync(path.join(dataDir, '步骤日志')).some(f => /"raw":"sleep 40/.test(fs.readFileSync(path.join(dataDir, '步骤日志', f), 'utf8')))); msg('停止'); await findIn('filehelper', '接着用时能停', /已停止/); await sleep(1500); assert(!alive(c));
+    msg('暗号是什么？只回复暗号'); await findIn('filehelper', '停完接着说', /蓝鲸42/); const d = await kept(); assert(d && d !== c);
+    msg('用 Bash 的 run_in_background: true 运行 sleep 6 && echo 鲸鱼9，启动后先只回复“开始了”，等它完成的通知来了，再回复它输出的内容'); await findIn('filehelper', '后台命令的结果没丢', /鲸鱼9/); await sleep(1500); assert(!alive(d)); console.log('✔ 后台有命令的那次不留着');
+    msg('只回复：甲'); await findIn('filehelper', '再说一句', /甲/); const e = await kept(); assert(e);
+    alt('只回复：乙'); await nextIn('alt', '小号', /乙/); alt('#只回复：丙', { chat: GROUP }); await nextIn(GROUP, '群', /丙/); assert(alive(e) && await kept('alt') && await kept(GROUP));
+    msg('只回复：丁', { chat: 'alt2', sender: 'alt2', from_self: false }); await nextIn('alt2', '第四个聊天', /丁/); assert(await kept('alt2')); await sleep(1500); assert(!alive(e), '超过 3 个，最早的没关'); console.log('✔ 最多留 3 个');
+    const f = await kept('alt'); alt('新对话'); await nextIn('alt', '新对话', /新对话/); await until('换掉的对话关掉', () => !alive(f), 15);
+    leftover = [await kept('alt2'), await kept(GROUP)]; assert(leftover.every(alive));
+  },
+  async quote() { // 引用主人发的那条：每条都引用、分不清时才引用、不引用；几句合成一条回
     const work = path.join(fs.realpathSync.native(dataDir), 'work'); fs.mkdirSync(work);
     const n = async (what, re, id) => { const at = nextIn.filehelper || 0; await nextIn('filehelper', what, re); const m = sent.filter(m => m.chat === 'filehelper' && !isProgress(m.text))[at]; assert.equal(m.msg_id, id, `${what}：引用错了`); };
     const set = (adminDirect, o) => save({ acc: 'boss', alts: ['alt'], groups: [GROUP], workDir: work, memory: { on: false, dir: '' }, adminDirect, ...o });
     const step = re => until('开始跑', () => { const d = path.join(dataDir, '步骤日志'); return fs.existsSync(d) && re.test(fs.readFileSync(path.join(d, fs.readdirSync(d)[0]), 'utf8')); });
-    assert.equal((await set(true)).status, 200); await n('设置通知不引用', /设置已更新/);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8')).groupReply?.quote ?? 'smart', 'smart'); assert.equal((await set(true, { groupReply: { quote: 'always', at: false } })).status, 200); await n('设置通知不引用', /设置已更新/);
     msg('用量', { msg_id: 'q0' }); await n('命令的结果也引用', /用量|今天/, 'q0');
     msg('帮我算个数', { msg_id: 'q1' }); await sleep(300); msg('7 乘 8，只回复数字', { msg_id: 'q2' }); const both = await until('连着发的', () => sent.find(m => /^【AI】[^]*56/.test(m.text))); console.log(`✔ 连着发的，后一句也答了，引用的是 ${both.msg_id}`); assert.equal(both.msg_id, 'q2'); await sleep(6000); nextIn.filehelper = sent.filter(m => m.chat === 'filehelper' && !isProgress(m.text)).length;
     msg('我在测试等待，用 Bash 前台运行 sleep 25，结束后回复我“甲好了”', { msg_id: 'q3' }); await step(/"raw":"sleep 25/); 
@@ -1071,7 +1094,14 @@ const groups = {
     assert.equal((await set(false)).status, 200); await n('改成先问', /设置已更新/);
     msg('用 Write 在当前文件夹写一个文件 一.txt，内容是 1，写好只回复：写好了', { msg_id: 'q6' }); await n('要同意也引用', /^需要你同意\n写文件/, 'q6'); msg('同意', { msg_id: 'q7' }); await n('同意后答案还是引用原来那条', /^【AI】[^]*写好了/, 'q6');
     REFUSE.add('/messages/quote'); msg('只回复：普通', { msg_id: 'q8' }); await n('微信不让引用就发普通的', /^【AI】普通/); REFUSE.clear();
-    assert.equal((await set(false, { groupReply: { quote: false, at: false } })).status, 200); await n('关掉', /回复时引用你发的那条：关/); msg('只回复：关了', { msg_id: 'q9' }); await n('关掉就不引用', /^【AI】关了/);
+    assert.equal((await set(false, { groupReply: { quote: 'off', at: false } })).status, 200); await n('关掉', /回复时引用你发的那条：不引用/); msg('只回复：关了', { msg_id: 'q9' }); await n('关掉就不引用', /^【AI】关了/);
+    assert.match((await (await set(false, { groupReply: { quote: true, at: false } })).json()).error, /引用要选/);
+    assert.equal((await set(true, { groupReply: { quote: 'smart', at: false } })).status, 200); await n('改成智能', /回复时引用你发的那条：分不清回哪句时才引用/);
+    msg('只回复：直接', { msg_id: 'q10' }); await n('只有这一句，直接发', /^【AI】直接/);
+    msg('我在测试等待，用 Bash 前台运行 sleep 21，结束后只回复：乙好了', { msg_id: 'q11' }); await step(/"raw":"sleep 21/); msg('跟这件事无关，问你个别的：二加二等于几？', { msg_id: 'q12' });
+    assert.equal((await findIn('filehelper', '同时在做两件，要引用', /^【AI】[^]*(4|四)/)).msg_id, 'q12'); assert.equal((await findIn('filehelper', '后面又说过话，要引用', /^【AI】[^]*乙好了/)).msg_id, 'q11');
+    alt('#只回复：丙', { chat: GROUP, msg_id: 'g2' }); assert.equal((await until('群里没人插话', () => sent.find(m => m.chat === GROUP && /^【AI】丙/.test(m.text)))).msg_id, undefined);
+    alt('#只回复：丁', { chat: GROUP, msg_id: 'g3' }); msg('我插一句', { chat: GROUP, msg_id: 'g4', sender: 'li', from_self: false }); assert.equal((await until('群里有人插话', () => sent.find(m => m.chat === GROUP && /^【AI】丁/.test(m.text)))).msg_id, 'g3'); console.log('✔ 群里有人插话才引用');
   },
   async safe() { // 设置防写坏、日志遮密码、重启说一声、自动压缩。用假的 Claude，启动前放的东西见下面
     const f = n => path.join(dataDir, n), json = n => JSON.parse(fs.readFileSync(f(n), 'utf8')), fake = n => path.join(fakeBin, n);
@@ -1218,7 +1248,7 @@ if (!only) {
     await sleep(10000);
     assert.equal(sent.length, total); console.log('✔ 自己的回复没有触发循环');
     if (only !== 'account') assert(sent.every(m => m.acc_wxid === 'boss'));
-    if (!['v3b', 'safe', 'cue', 'notify', 'quote', 'human', 'report', 'repeat', 'notes', 'extra', 'follow', 'v2', 'v2run', 'history', 'alt', 'settings', 'talks', 'admin', 'files', 'receive', 'operate', 'tools', 'risky', 'admins', 'direct', 'model', 'workbuddy', 'account'].includes(only)) { assert(sent.every(m => m.chat === 'filehelper')); console.log('✔ 所有回复只发到文件传输助手'); }
+    if (!['warm', 'v3b', 'safe', 'cue', 'notify', 'quote', 'human', 'report', 'repeat', 'notes', 'extra', 'follow', 'v2', 'v2run', 'history', 'alt', 'settings', 'talks', 'admin', 'files', 'receive', 'operate', 'tools', 'risky', 'admins', 'direct', 'model', 'workbuddy', 'account'].includes(only)) { assert(sent.every(m => m.chat === 'filehelper')); console.log('✔ 所有回复只发到文件传输助手'); }
   } catch (e) { failed = true; console.error('✘', e.message); }
 
   const ps = `(Get-CimInstance Win32_Process -Filter 'ParentProcessId=${bot.pid}' | Where-Object Name -eq 'node.exe').ProcessId`;
@@ -1227,6 +1257,7 @@ if (!only) {
   await sleep(2000);
   let alive = true;
   try { process.kill(child, 0); } catch { alive = false; }
+  if (leftover.some(pid => { try { process.kill(pid, 0); return true; } catch { return false; } })) alive = true;
   if (!child || alive) { failed = true; console.log('✘ 停止应用后有残留进程', child); } else console.log('✔ 停止应用后没有残留进程');
   const real = fs.realpathSync.native(dataDir);
   const slug = path.join(real, 'work').replace(/[^a-zA-Z0-9]/g, '-');
