@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { PaseoLink, catalog, checkPick, routeFor, openDesktop } = require('../src/paseo.js');
+const { PaseoLink, catalog, checkPick, modeFor, routeFor, openDesktop } = require('../src/paseo.js');
 const { convert } = require('../src/formats.js');
 
 const pipe = '\\\\.\\pipe\\paseo-owner-fixture';
@@ -120,6 +120,36 @@ test('原生模型切换用 SDK modelId 字段，保留任务和思考强度', a
   const existing=await link.prepare(c,{...spec,route});
   const next=await link.prepare(c,{...spec,route:{...route,model:'b',thinking:'medium'},existing});
   assert.equal(next.id,existing.id); assert.deepEqual(c.calls.at(-1).patch,{modelId:'b',thinkingOptionId:'medium'});
+});
+test('会话模式换成各服务商自己的编号，没有的退回每次都问', () => {
+  const claude = ['plan','default','acceptEdits','auto','bypassPermissions'], codex = ['auto','auto-review','full-access'];
+  const ids = modes => ['bypass','auto','edits','ask'].map(m => modeFor(modes, m));
+  assert.deepEqual(ids(claude), ['bypassPermissions','auto','acceptEdits','default']);
+  assert.deepEqual(ids(codex), ['full-access','auto-review','auto','auto']);
+  assert.deepEqual(ids(['default']), Array(4).fill('default'));
+  assert.equal(modeFor([], 'bypass'), undefined);
+});
+test('换会话模式不重开对话', async () => {
+  const c=stub(), link=make(c), route={provider:'claude',model:'a',api:false,thinking:'low',modeId:'default'};
+  const existing=await link.prepare(c,{...spec,route});
+  assert.equal(c.calls.at(-1).config.modeId,'default');
+  const next=await link.prepare(c,{...spec,route:{...route,modeId:'bypassPermissions'},existing});
+  assert.equal(next.id,existing.id); assert.deepEqual(c.calls.at(-1).patch,{modeId:'bypassPermissions'});
+  const n=c.calls.length; await link.prepare(c,{...spec,route:{...route,modeId:'bypassPermissions'},existing:next});
+  assert.equal(c.calls.length,n);
+});
+test('中途插话：等它真做完，插话前后的答复都给；不支持的服务商没有插话', async () => {
+  const c=stub(), link=make(c), ctx=pending(), ids=[], ends=[];
+  c.waitForFinish=()=>new Promise(r=>ends.push(r));
+  const active=link.turn(c,{id:'s',provider:'claude'},'原话',{...ctx,steered:id=>ids.push(id)});
+  await new Promise(r=>setImmediate(r));
+  assert.equal(await ctx.control.add('改成蓝色'),true);
+  const sent=c.calls.at(-1); assert.equal(sent.text,'改成蓝色'); assert.equal(sent.options.activeTurnBehavior,'steer'); assert.deepEqual(ids,[sent.options.messageId]);
+  ends[0]({status:'idle',lastMessage:'第一段'}); await new Promise(r=>setTimeout(r,20));
+  ends[1]({status:'idle',lastMessage:'改好了'});
+  assert.equal((await active).text,'第一段\n\n改好了');
+  assert.equal(await ctx.control.add('晚了'),false);
+  const other=pending(); await link.turn(stub(),{id:'w',provider:'codebuddy-code'},'x',other); assert.equal(other.control.add,undefined);
 });
 test('等待超时只轮询，不重复提交；读取最后一条回复与用量', async () => {
   const c=stub(), link=make(c), wait=c.waitForFinish; let calls=0;

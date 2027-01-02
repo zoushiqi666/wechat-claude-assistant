@@ -11,10 +11,11 @@ async function start(dir) {
     if (req.url !== '/v1/chat/completions') return res.writeHead(404).end();
     const parts = []; for await (const p of req) parts.push(p);
     const b = JSON.parse(Buffer.concat(parts));
-    calls.push({ model: b.model, tier: Object.hasOwn(b, 'service_tier'), effort: b.reasoning_effort, messages: b.messages.length, mcp: JSON.stringify(b.tools || []).includes('mcp__wechat__') });
+    calls.push({ model: b.model, tier: Object.hasOwn(b, 'service_tier'), effort: b.reasoning_effort, messages: b.messages.length, mcp: JSON.stringify(b.tools || []).includes('mcp__wechat__'), blue: JSON.stringify(b.messages).includes('颜色改成蓝色') });
+    if (JSON.stringify(b.messages.at(-1)).includes('慢慢写')) await new Promise(r=>setTimeout(r,4000));
     if (JSON.stringify(b.messages.at(-1)).includes('模拟微信掉线')) await new Promise(r=>setTimeout(r,1200));
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-    const write = JSON.stringify(b.messages.at(-1)).includes('验证拒绝路径') && b.messages.at(-1)?.role === 'user';
+    const write = /验证拒绝路径|慢慢写/.test(JSON.stringify(b.messages.at(-1))) && b.messages.at(-1)?.role === 'user';
     const events = [write ? { choices: [{ delta: { tool_calls: [{ index: 0, id: 'wx-deny', type: 'function', function: {
       name: 'Write', arguments: JSON.stringify({ file_path: path.join(cwd, 'denied.txt'), content: 'fixture' }),
     } }] }, finish_reason: 'tool_calls' }] } :
@@ -29,7 +30,7 @@ async function start(dir) {
   const model = 'gpt-6.3-astra', ai = { engine: 'api-local', model, effort: 'high', tier: 'fast' };
   const cwd = path.join(fs.realpathSync.native(dir), 'work');
   fs.mkdirSync(cwd, { recursive: true });
-  const state = { acc: 'boss', workDir: cwd, ai, apis: [{ id: ai.engine, model, models: [model], key: stored, format: 'openai', name: '本机模拟 GPT', url: 'http://127.0.0.1:' + server.address().port + '/v1' }],
+  const state = { acc: 'boss', mode: 'ask', workDir: cwd, ai, apis: [{ id: ai.engine, model, models: [model], key: stored, format: 'openai', name: '本机模拟 GPT', url: 'http://127.0.0.1:' + server.address().port + '/v1' }],
     memory: { on: false, dir: '' }, autoNote: { on: false }, paseo: { direct: true, sync: false, push: 'off' } };
   const stateFile = path.join(dir, 'state.json');
   fs.writeFileSync(stateFile, JSON.stringify(state));

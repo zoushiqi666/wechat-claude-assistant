@@ -31,7 +31,11 @@ function checkPick(providers, pick) {
   if (pick.thinking && !m.thinking.some(t => t.id === pick.thinking)) throw new Error('该模型没有这个思考强度');
   return { provider: p.id, model: m.id, thinking: pick.thinking || '' };
 }
-function routeFor(providers, pick, ai, custom) {
+// 会话模式在各服务商那里叫什么。没有对应的退回每次都问；Codex 没有 default，用它自己的默认审批 auto
+const MODES = { bypass: ['bypassPermissions', 'full-access'], auto: ['auto-review', 'auto'], edits: ['acceptEdits'], ask: [] };
+const STEERS = ['claude', 'codex']; // 能中途插话的服务商，别的收到插话会打断手头的活
+const modeFor = (modes, mode) => [...MODES[mode], 'default', 'auto'].find(id => modes.includes(id));
+function routeFor(providers, pick, ai, custom, mode = 'ask') {
   const choice = checkPick(providers, pick);
   const provider = choice?.provider || (ai.engine === 'workbuddy' ? 'codebuddy-code' : 'claude');
   const p = providers.find(p => p.id === provider);
@@ -42,7 +46,7 @@ function routeFor(providers, pick, ai, custom) {
       : (p.models.find(m => m.default) || p.models[0])?.id);
   const m = p.models.find(m => m.id === model);
   const thinking = choice ? choice.thinking : api || m?.thinking.some(t => t.id === ai.effort) ? ai.effort : '';
-  const modeId = ['default', 'auto'].find(id => p.modes.includes(id));
+  const modeId = modeFor(p.modes, api && mode === 'auto' ? 'ask' : mode); // 自动判断要用 Claude 自己的模型，自定义模型没有
   return { provider, model, thinking: thinking || '', modeId, api: !!api, name: api ? custom.name : p.name };
 }
 class PaseoLink {
@@ -106,14 +110,14 @@ class PaseoLink {
       if (a) {
         if (this.busy.has(a.id) || a.activeTurn || a.pendingPermissions?.length || ['running','initializing','waiting'].includes(a.status))
           throw new Error('这条 Paseo 会话正在执行或等待审批，请先处理原任务，再发消息。');
-        if (link.model !== route.model || link.thinking !== route.thinking) {
-          if (!route.api) {
-            const patch = { thinkingOptionId: route.thinking || null };
-            if (link.model !== route.model) patch.modelId = route.model || null;
-            await c.applyAgentConfig(a.id, patch, { expectedProvider: route.provider });
-          }
-          Object.assign(link, { model: route.model, thinking: route.thinking });
+        const patch = {};
+        if (link.mode !== route.modeId) patch.modeId = route.modeId;
+        if (!route.api && (link.model !== route.model || link.thinking !== route.thinking)) {
+          patch.thinkingOptionId = route.thinking || null;
+          if (link.model !== route.model) patch.modelId = route.model || null;
         }
+        if (Object.keys(patch).length) await c.applyAgentConfig(a.id, patch, { expectedProvider: route.provider });
+        Object.assign(link, { model: route.model, thinking: route.thinking, mode: route.modeId });
         link.workspaceId = a.workspaceId || link.workspaceId;
         return link;
       }
@@ -138,20 +142,28 @@ class PaseoLink {
       a = await limit(c.createAgent({ config, ...(env && { env }), ...(spec.workspaceId && { workspaceId: spec.workspaceId }), labels: { wechat: label }, idempotencyKey: label }), 50000, '创建 Paseo 对话');
     } finally { release?.(); }
     if (!a?.id || a.labels?.wechat !== label || a.provider !== route.provider) throw new Error('Paseo 未返回匹配的会话编号');
-    return { id: a.id, workspaceId: a.workspaceId, label, mcp, gate, cwd, port, admin, api: route.api, provider: route.provider, model: route.model, thinking: route.thinking };
+    return { id: a.id, workspaceId: a.workspaceId, label, mcp, gate, cwd, port, admin, api: route.api, provider: route.provider, model: route.model, thinking: route.thinking, mode: route.modeId };
   }
-  async turn(c, link, prompt, { control, permission, accepted, messageId = crypto.randomUUID() }) {
+  async turn(c, link, prompt, { control, permission, accepted, steered = quiet, messageId = crypto.randomUUID() }) {
     if (this.busy.has(link.id)) throw new Error('会话正在执行，请稍后再发');
     this.busy.add(link.id);
     control.cancel = () => { control.stopped = true; return c.cancelAgent(link.id).catch(quiet); };
     try {
       if (control.stopped) return null;
-      const receipt = await limit(c.sendAgentMessage(link.id, prompt, {
+      const first = limit(c.sendAgentMessage(link.id, prompt, {
         messageId, activeTurnBehavior: 'queue',
       }), 30000, '发送到 Paseo');
-      accepted(receipt);
+      let added = 0, adding = first.catch(quiet); // 插了几句，最近一句什么时候插完
+      const texts = []; // 它刚好做完时才插进去的，会再开一轮，前一轮说的也要给主人看
+      if (STEERS.includes(link.provider)) control.add = text => { // 中途插话，它做完手头那一步就看到。返回插进去没有
+        if (control.stopped || control.done) return false;
+        const id = crypto.randomUUID();
+        added++;
+        return adding = adding.then(() => { steered(id); return limit(c.sendAgentMessage(link.id, text, { messageId: id, activeTurnBehavior: 'steer' }), 30000, '插话'); }).then(() => true, () => false);
+      };
+      accepted(await first);
       while (!control.stopped) {
-        const result = await c.waitForFinish(link.id, 30000);
+        const before = added, result = await c.waitForFinish(link.id, 30000);
         if (control.stopped) return null;
         if (result.status === 'timeout') continue;
         if (result.status === 'permission') {
@@ -162,9 +174,11 @@ class PaseoLink {
           if (response) await c.respondToPermissionAndWait(link.id, ask.id, response, 15000);
           continue;
         }
+        if (added !== before) { await adding; if (result.lastMessage) texts.push(result.lastMessage); continue; } // 等的时候插过话，再看一眼是不是真做完了
         if (result.status !== 'idle') throw new Error(result.error || 'Paseo 返回了执行错误');
+        control.done = true;
         const u = result.final?.lastUsage;
-        return { text: result.lastMessage || '（任务已完成，没有文字回复）', model: link.api ? link.model : result.final?.model || link.model,
+        return { text: [...new Set([...texts, result.lastMessage])].filter(Boolean).join('\n\n') || '（任务已完成，没有文字回复）', model: link.api ? link.model : result.final?.model || link.model,
           thinking: link.api ? link.thinking : result.final?.effectiveThinkingOptionId || link.thinking,
           usage: { input_tokens: u?.inputTokens || 0, output_tokens: u?.outputTokens || 0, cache_read_input_tokens: u?.cachedInputTokens || 0 } };
       }
@@ -185,4 +199,4 @@ function openDesktop(exe, serverId, agentId, launch = require('node:child_proces
     child.once('spawn', () => { child.unref(); resolve(); });
   });
 }
-module.exports = { PaseoLink, catalog, checkPick, routeFor, openDesktop };
+module.exports = { PaseoLink, STEERS, catalog, checkPick, modeFor, routeFor, openDesktop };

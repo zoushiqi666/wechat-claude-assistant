@@ -212,6 +212,8 @@
   summary .count { flex: none; font-weight: 400; font-size: 12px; color: var(--dim); }
   .more > summary { cursor: pointer; color: var(--dim); }
   .more[open] > summary { margin-bottom: 8px; }
+  .fold > summary { padding: 4px 2px; }
+  .fold > :not(summary) + * { margin-top: 12px; }
   .empty { padding: 20px 8px; text-align: center; color: var(--dim); }
   .skill { border: 1px solid var(--line); border-radius: 14px; padding: 12px 15px; min-width: 0; }
   .skill p { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -339,17 +341,19 @@
         <p class="dim">展开任务可暂停、继续、取消、排队和切换模型。暂停会中断本轮，继续时保留原会话。临时任务完成后仅归档助手创建且无人占用的临时工作区。</p>
       </section>
       <section>
-        <div class="deskbar"><h2>智能模型路由</h2><button type="button" id="saveRoutes" class="main">保存路由</button></div>
-        <label class="set"><span>按消息内容选择模型<i>只对直连生效，聊天专属模型优先。识别在本机完成，不额外调用模型。</i></span><input type="checkbox" id="smartOn" class="sw"></label>
-        <div id="routes"></div>
-        <p id="routeNote" role="status" class="dim">各服务商分别保留上下文和计费。关闭时使用“AI 模型”页的配置。</p>
-      </section>
-      <section>
         <div class="deskbar"><h2>屏幕共享</h2><button type="button" class="main" id="shareBegin">选择屏幕或窗口</button><button type="button" id="shareStop" hidden>停止共享</button></div>
         <p>在本机选择要共享的屏幕、窗口或标签页，仅本人手机的文件传输助手能发“看看电脑”获取一张当前画面。“看看窗口”仅返回选定窗口或标签页。</p>
         <video id="videoShare" hidden muted playsinline></video>
         <p class="dim" id="captureNote" role="status">尚未共享。每次最长 15 分钟，关闭页面即结束。仅在请求时发送截图，不录音、不写入磁盘。</p>
       </section>
+      <details class="more fold"><summary>更多功能：智能模型路由</summary>
+      <section>
+        <div class="deskbar"><h2>智能模型路由</h2><button type="button" id="saveRoutes" class="main">保存路由</button></div>
+        <label class="set"><span>按消息内容选择模型<i>只对直连生效，聊天专属模型优先。识别在本机完成，不额外调用模型。</i></span><input type="checkbox" id="smartOn" class="sw"></label>
+        <div id="routes"></div>
+        <p id="routeNote" role="status" class="dim">各服务商分别保留上下文和计费。关闭时使用“AI 模型”页的配置。</p>
+      </section>
+      </details>
     </div>
     <div class="panel" data-panel="chats" role="tabpanel">
       <div class="split">
@@ -362,8 +366,10 @@
           <p id="directHelp" class="note" hidden>未检测到 Paseo 桌面版。<a href="https://paseo.sh/download" target="_blank" rel="noopener noreferrer">下载安装</a> 后，在「AI 模型」中重新检测。</p>
           <label class="set" id="adminRow"><span>管理员<button type="button" class="q" data-help="管理员可以读取整台电脑的文件、使用大号的微信收发消息、修改设置，并自行审批自己发起的操作。权限仅在小号私聊大号时生效，在群聊中不生效。必须是大号的好友。"></button></span><input type="checkbox" class="sw" id="chatAdmin"></label>
           <div class="set" id="chatAiRow"><span>会话专属模型</span><div class="ctl"><select id="chatModel" aria-label="会话专属模型"></select><select id="chatEffort" aria-label="会话专属思考强度"></select></div></div>
+          <details class="more" id="limitBox"><summary>更多功能：每日回答上限</summary>
           <label class="set" id="limitAltRow"><span>每日回答上限<button type="button" class="q" data-help="防止单个会话耗尽额度。达到上限后会提示，次日恢复，留空表示不限。管理员不受限制。"></button><i>对所有小号统一生效，分别计数</i></span><input type="number" id="limitAlt" min="0" max="10000" placeholder="不限"></label>
           <label class="set" id="limitGroupRow"><span>每日回答上限<button type="button" class="q" data-help="防止单个群聊耗尽额度。达到上限后会提示，次日恢复，留空表示不限。"></button><i>对所有群聊统一生效，分别计数</i></span><input type="number" id="limitGroup" min="0" max="10000" placeholder="不限"></label>
+          </details>
           <div class="field"><label for="persona">角色设定（人设）<button type="button" class="q" data-help="只影响表达风格，不影响权限。留空使用默认风格。"></button></label><textarea id="persona" rows="2" maxlength="500" placeholder="例如：毒舌但是关心我的闺蜜，爱用反问，每次不超过三句"></textarea></div>
           <div class="field"><label for="notes">记忆<button type="button" class="q" data-help="每行一条，在该会话中长期有效，新建对话或切换 AI 后仍会保留。在微信里说“记住……”也会添加到这里。"></button></label><textarea id="notes" rows="6" placeholder="我对花生过敏&#10;我家的猫叫豆包"></textarea></div>
         </section>
@@ -436,6 +442,7 @@
         <div class="set"><label for="compact">自动压缩阈值<i>在后台进行，不影响正常回答</i></label><select id="compact"><option value="10">超过 10 万 token</option><option value="15">超过 15 万 token</option><option value="20">超过 20 万 token</option><option value="30">超过 30 万 token</option><option value="0">接近上限时再压缩</option></select></div>
         <label class="set"><span>压缩前空闲时间<i>达到阈值并空闲这么久后开始；自动整理记忆为它的 5 倍</i></span><span class="unit"><input type="number" id="idle" min="1" max="120">分钟</span></label>
         <label class="set"><span>新对话提醒阈值<i>之后每增加 10 万 token 再提醒一次；留空不提醒</i></span><span class="unit"><input type="number" id="longTip" min="0" max="100" placeholder="不提醒">万 token</span></label>
+        <label class="set"><span>自动开新对话<button type="button" class="q" data-help="闲置超过设定时间后，下一条消息会自动开启新对话，并带上之前的要点，回答更快、更省额度。原来的对话会保留，发送“旧对话”可以返回。在电脑项目中的对话不受影响。"></button><i>闲置这么久之后的下一条消息开启；留空关闭</i></span><span class="unit"><input type="number" id="renew" min="0" max="168" placeholder="关闭">小时</span></label>
       </section>
       <section>
         <div class="head"><h2>默认模型与故障切换</h2><button class="q" data-help="选择“默认模型”、切换到该服务或自动切换时使用。"></button></div>
@@ -450,7 +457,6 @@
         <div class="set"><label for="prefix">小号唤醒词<button type="button" class="q" data-help="小号在群聊中发送以唤醒词开头的消息，或 @大号，才会触发回答。同一群聊内的小号共用一条对话。留空时，私聊使用 #。"></button></label><input type="text" id="prefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
         <label class="set"><span>群聊 @大号 时触发</span><input type="checkbox" class="sw" id="at"></label>
         <label class="set"><span>私聊需要唤醒词<i>关闭后每条消息都会触发回答，额度消耗较高</i></span><input type="checkbox" class="sw" id="cuePriv"></label>
-        <div class="set"><label for="follow">群聊连续对话<button type="button" class="q" data-help="触发一次后，在设定时间内无需再次使用唤醒词，图片和表情同样有效。@他人、引用他人的消息除外。发送“结束”立即停止。"></button></label><select id="follow"><option value="0">关闭</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select></div>
       </section>
       <section>
         <div class="head"><h2>大号跨会话指令</h2><button class="q" data-help="大号在任意会话中发送“唤醒词 + 内容”，即可在该会话中得到回答，并保留管理员权限。他人发送相同内容不会触发。请选择日常聊天中不会用作开头的词。"></button></div>
@@ -473,13 +479,27 @@
         <label class="set"><span>首次汇报时间<i>超过该时间仍未完成时汇报；留空不汇报，可随时发送“进度”查询</i></span><span class="unit"><input type="number" id="progressAfter" min="0" max="600" placeholder="不汇报">秒</span></label>
         <div class="set"><label for="idleReport">定期汇报间隔<i>用于已列出计划的任务；有新进展时另行汇报，每分钟最多一条</i></label><select id="idleReport"><option value="0">仅在有进展时汇报</option><option value="3">每 3 分钟汇报一次</option><option value="5">每 5 分钟汇报一次</option><option value="10">每 10 分钟汇报一次</option></select></div>
       </section>
+      <details class="more fold"><summary>更多功能：群聊连续对话、快捷指令</summary>
+      <section>
+        <div class="set"><label for="follow">群聊连续对话<button type="button" class="q" data-help="触发一次后，在设定时间内无需再次使用唤醒词，图片和表情同样有效。@他人、引用他人的消息除外。发送“结束”立即停止。"></button></label><select id="follow"><option value="0">关闭</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select></div>
+      </section>
       <section>
         <div class="head"><h2><label for="shortcuts">快捷指令</label></h2><button class="q" data-help="每行一条，格式为“名称 = 指令内容”。在任意已授权会话中发送名称，等同于发送完整指令。"></button></div>
         <textarea id="shortcuts" rows="3" spellcheck="false" placeholder="日报 = 总结今天的工作，分三点，每点一句话"></textarea>
       </section>
+      </details>
     </div>
 
     <div class="panel" data-panel="notice" role="tabpanel">
+      <section>
+        <div class="head"><h2>定时任务与早报</h2><button class="q" data-help="也可以在微信中直接说，例如“每天早上 8 点告诉我天气”。执行时电脑需要处于开机状态。"></button><div class="btns right"><button id="addBrief">添加每日早报</button></div></div>
+        <div class="rows" id="jobs"></div>
+      </section>
+      <section>
+        <div class="head"><h2>通知记录</h2><button class="q" data-help="保留 30 天，仅存储在本机。发送失败的通知和回答可以重新发送。"></button><div class="seg" id="noticeFilter" role="radiogroup" aria-label="筛选通知"></div></div>
+        <div class="rows" id="notices"></div>
+      </section>
+      <details class="more fold"><summary>更多功能：免打扰与通知类型、关键词提醒、防撤回、朋友圈提醒、消息转发</summary>
       <div class="cols">
         <section>
           <div class="head"><h2>通知类型</h2><button class="q" data-help="仅控制应用主动发送的通知，不影响你提问时的回答。灰色选项为必要通知，无法关闭。"></button></div>
@@ -507,14 +527,7 @@
           <button>添加</button>
         </form>
       </section>
-      <section>
-        <div class="head"><h2>定时任务与早报</h2><button class="q" data-help="也可以在微信中直接说，例如“每天早上 8 点告诉我天气”。执行时电脑需要处于开机状态。"></button><div class="btns right"><button id="addBrief">添加每日早报</button></div></div>
-        <div class="rows" id="jobs"></div>
-      </section>
-      <section>
-        <div class="head"><h2>通知记录</h2><button class="q" data-help="保留 30 天，仅存储在本机。发送失败的通知和回答可以重新发送。"></button><div class="seg" id="noticeFilter" role="radiogroup" aria-label="筛选通知"></div></div>
-        <div class="rows" id="notices"></div>
-      </section>
+      </details>
       <section>
         <details class="more" id="programBox"><summary>外部程序通知（开发者）</summary>
           <p>将本机脚本、备份、下载等程序的通知转发到微信。接收方可以是文件传输助手和已加大号为好友的小号，支持多选。</p>
@@ -528,8 +541,8 @@
     <div class="panel" data-panel="more" role="tabpanel">
       <section>
         <h2>安全</h2>
-        <label class="set"><span>管理员操作免确认<i>开启后无需回复“同意”；非管理员小号仍需审批</i></span><input type="checkbox" class="sw" id="direct"></label>
-        <p class="note" id="directNote">写入文件、删除文件和运行命令都会立即执行，大号跨会话指令同样如此。如果 AI 读取的网页、文件或消息中含有恶意指令，将没有人工确认环节拦截。</p>
+        <div class="set"><label for="mode">会话模式<button type="button" class="q" data-help="管理员的操作要不要先征求同意，包括文件传输助手、管理员小号和大号跨会话指令。切换后从下一条消息起生效，已有对话不会中断。非管理员小号和群成员始终需要审批。服务商没有对应模式时按“每次都问”执行：Codex 的“每次都问”即它的默认审批，自定义模型没有“自动判断”。"></button><i>删除好友标签、添加管理员、更换大号、设置自动转发，在任何模式下都会询问</i></label><select id="mode"><option value="bypass">Bypass（不询问）</option><option value="auto">自动判断</option><option value="edits">自动接受改文件</option><option value="ask">每次都问</option></select></div>
+        <p class="note" id="modeNote">写入文件、删除文件、运行命令和给他人发消息都会立即执行，大号跨会话指令同样如此。如果 AI 读取的网页、文件或消息中含有恶意指令，将没有人工确认环节拦截。</p>
       </section>
       <section>
         <h2>文件与目录</h2>
@@ -538,16 +551,13 @@
         <label class="set"><span>允许小号和群聊查询记忆文件夹<i>写入仍需审批</i></span><input type="checkbox" class="sw" id="memOn"></label>
       </section>
       <section>
-        <h2>群聊记录</h2>
-        <label class="set"><span>保存已授权群聊的消息<button type="button" class="q" data-help="开启后，可以在群里提问“总结今天的群聊”“今天谁说得最多”。仅包含开启之后的消息。"></button></span><input type="checkbox" class="sw" id="archiveOn"></label>
-        <div class="set"><label for="archiveDays">保留时长<i>缩短后会立即删除更早的记录</i></label><select id="archiveDays"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option><option value="0">永久保留</option></select></div>
-        <p class="note" id="archiveNote">群内所有成员的消息都会存储在本机，提问时相关内容会发送给 AI 服务商。如需清空，请删除此文件夹：<span id="archiveDir"></span></p>
-      </section>
-      <section>
         <h2>历史消息检索</h2>
-        <label class="set"><span>检索电脑微信的历史消息<button type="button" class="q" data-help="开启后，可以在文件传输助手中提问“上个月谁跟我提过报价”“还有谁的消息我没回”“老周这个月发过哪些朋友圈”，也能总结任意群聊。发送“统计 老周”或“导出 老周”，可统计聊天数据、导出聊天记录，不消耗额度。仅文件传输助手可用。需要先在本机安装免费的 ChatVault。"></button></span><input type="checkbox" class="sw" id="vaultOn"></label>
-        <div class="field"><label for="vaultDir">ChatVault 文件夹<button type="button" class="q" data-help="包含 config.json 的文件夹。"></button></label><div class="line"><input type="text" id="vaultDir" spellcheck="false" placeholder="未安装"><button data-pick="vaultDir">选择</button></div></div>
-        <p class="note" id="vaultNote">可检索所有私聊、群聊和朋友圈，提问时相关内容会发送给 AI 服务商。不希望被检索的联系人和群聊，请加入 ChatVault 的屏蔽名单。</p>
+        <label class="set"><span>检索电脑微信的历史消息<button type="button" class="q" data-help="开启后，可以在文件传输助手中提问“上个月谁跟我提过报价”“还有谁的消息我没回”“老周这个月发过哪些朋友圈”，也能总结任意群聊。发送“统计 老周”或“导出 老周”，可统计聊天数据、导出聊天记录，不消耗额度。仅文件传输助手可用。由免费的开源程序 ChatVault 提供，首次开启时会引导安装。"></button></span><input type="checkbox" class="sw" id="vaultOn"></label>
+        <div class="field"><label for="vaultDir">ChatVault 文件夹<button type="button" class="q" data-help="包含 config.json 的文件夹。"></button></label><div class="line"><input type="text" id="vaultDir" spellcheck="false" placeholder="安装时自动创建"><button data-pick="vaultDir">选择</button></div></div>
+        <div class="btns"><button type="button" id="vaultInstall" hidden>安装</button><button type="button" id="vaultUpgrade" hidden>升级</button><button type="button" id="vaultRekey" hidden>重新取密钥</button><button type="button" id="vaultUninstall" hidden>卸载</button><span class="dim" id="vaultState" role="status"></span></div>
+        <div class="field" id="vaultBlockBox" hidden><label for="findBlock">屏蔽名单<button type="button" class="q" data-help="名单中的联系人和群聊，AI 无法检索其聊天记录。修改后立即生效。"></button></label><div class="chips" id="vaultBlocked"></div>
+          <input type="text" id="findBlock" list="blockPeople" placeholder="输入好友或群聊名称并选择"><datalist id="blockPeople"></datalist></div>
+        <p class="note" id="vaultNote">可检索所有私聊、群聊和朋友圈，提问时相关内容会发送给 AI 服务商。不希望被检索的联系人和群聊，请加入屏蔽名单。</p>
       </section>
       <section id="paseoBox">
         <div class="head"><h2>Paseo</h2><button type="button" class="right" id="toDirect">直连与模型设置</button></div>
@@ -560,6 +570,14 @@
         <label class="set"><span>允许管理员使用本机技能<button type="button" class="q" data-help="描述需求时自动选择技能，也可以指定名称。仅 Claude 支持。此类任务耗时较长，额度消耗较高。技能位于用户文件夹的 .claude\skills。"></button></span><input type="checkbox" class="sw" id="skillsOn"></label>
         <details class="more"><summary id="skillCount">已安装的技能</summary><div class="cards" id="skillList"></div></details>
       </section>
+      <details class="more fold"><summary>更多功能：群聊记录</summary>
+      <section>
+        <h2>群聊记录</h2>
+        <label class="set"><span>保存已授权群聊的消息<button type="button" class="q" data-help="开启后，可以在群里提问“总结今天的群聊”“今天谁说得最多”。仅包含开启之后的消息。"></button></span><input type="checkbox" class="sw" id="archiveOn"></label>
+        <div class="set"><label for="archiveDays">保留时长<i>缩短后会立即删除更早的记录</i></label><select id="archiveDays"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option><option value="0">永久保留</option></select></div>
+        <p class="note" id="archiveNote">群内所有成员的消息都会存储在本机，提问时相关内容会发送给 AI 服务商。如需清空，请删除此文件夹：<span id="archiveDir"></span></p>
+      </section>
+      </details>
     </div>
   </main>
 </div>
@@ -571,7 +589,7 @@
 </dialog>
 <dialog id="sure">
   <h2 id="sureTitle"></h2>
-  <p id="sureText"></p>
+  <p id="sureText" style="white-space: pre-line"></p>
   <div class="btns"><button id="no">取消</button><button class="main" id="yes"></button></div>
 </dialog>
 <dialog id="jobBox">
@@ -638,6 +656,7 @@ function openTab(id) {
   $('title').textContent = PAGES[id][0];
   loadStats();
   if (id === 'more') loadSkills();
+  if (id === 'more' && data) loadVault();
   if (id === 'desk' && data) readDesk();
   if (data && ['model','chats'].includes(id)) readDirect();
   if (!same) scrollTo(0, 0);
@@ -648,7 +667,7 @@ $('nav').append(...Object.entries(PAGES).map(([id, [name, d]]) => {
   b.append(icon(d), el('span', '', name), el('small'));
   return b;
 }));
-for (const b of all('[data-go]')) b.onclick = () => { openTab(b.dataset.go); if (b.dataset.at && data) $(b.dataset.at).closest('section').scrollIntoView(); };
+for (const b of all('[data-go]')) b.onclick = () => { openTab(b.dataset.go); if (b.dataset.at && data) { const at = $(b.dataset.at); for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; at.closest('section').scrollIntoView(); } };
 for (const q of all('.q')) { // 小问号：指着、点着、按 Tab 到它都会出说明
   q.type = 'button'; q.setAttribute('aria-label', `说明：${q.dataset.help}`);
   const open = () => {
@@ -1059,7 +1078,7 @@ function fillChat() {
   $('dropChat').hidden = !alts.has(key) && !groups.has(key);
   $('adminRow').hidden = !alts.has(key);
   $('chatAdmin').checked = admins.has(key); $('chatAdmin').disabled = !data.friends.some(f => f.wxid === key); // 不是好友的没法私聊大号，当不了
-  $('limitAltRow').hidden = !alts.has(key) || admins.has(key); $('limitGroupRow').hidden = !groups.has(key);
+  $('limitAltRow').hidden = !alts.has(key) || admins.has(key); $('limitGroupRow').hidden = !groups.has(key); $('limitBox').hidden = $('limitAltRow').hidden && $('limitGroupRow').hidden;
   $('chatAiRow').hidden = !aiChats().includes(key);
   const list = [['', '跟随全局设置'], ...Object.keys(models || {}).filter(e => models[e].installed).flatMap(e => [...(isApi(e) ? [] : ['']), ...models[e].models].map(m => [`${e}|${m}`, `${engineName(e)} · ${modelText(e, m)}`]))];
   if (!list.some(([v]) => v === id)) list.push([id, `${engineName(own.engine)} · ${modelText(own.engine, own.model)}`]);
@@ -1253,6 +1272,48 @@ $('findMoment').oninput = () => {
   const f = data.friends.find(f => friendLabel(f) === $('findMoment').value && !watched.has(f.wxid));
   if (f) { watched.set(f.wxid, f.name); $('findMoment').value = ''; drawWatched(); changed(); }
 };
+// 历史消息检索：ChatVault 的安装、升级、卸载和屏蔽名单
+let vault, vaultTimer;
+const vaultPost = body => call('/api/vault', { acc, ...body });
+function drawVault() {
+  const { version, want, ready, job } = vault, busy = job && !job.done, on = (id, show) => { $(id).hidden = !show; $(id).disabled = busy; };
+  on('vaultInstall', !version || !ready); on('vaultUpgrade', version && ready && version !== want); on('vaultRekey', version && ready); on('vaultUninstall', version);
+  $('vaultUpgrade').textContent = `升级到 ${want}`;
+  $('vaultState').textContent = busy ? `${job.step}……（可以离开此页面，不会中断）` : job?.error || (version ? `已安装 ${version}` : '未安装');
+  $('vaultBlockBox').hidden = !ready;
+  const names = new Map(relayChats().map(c => [c.wxid, friendLabel(c)]));
+  const set = async who => { try { vault = await vaultPost({ action: 'block', who }); } catch (e) { show(e.message, true); } drawVault(); };
+  $('vaultBlocked').replaceChildren(...vault.blocked.map(id => chip(names.get(id) || id, true, () => set(vault.blocked.filter(b => b !== id)))));
+  const free = relayChats().filter(c => !vault.blocked.includes(c.wxid));
+  $('blockPeople').replaceChildren(...free.map(c => Object.assign(el('option'), { value: friendLabel(c) })));
+  $('findBlock').oninput = () => {
+    const same = free.filter(c => friendLabel(c) === $('findBlock').value);
+    if (same.length) { $('findBlock').value = ''; set([...vault.blocked, ...same.map(c => c.wxid)]); } // 重名的一起屏蔽，宁可多不可漏
+  };
+}
+async function loadVault() {
+  clearTimeout(vaultTimer);
+  const was = vault?.job && !vault.job.done;
+  try { vault = await call('/api/vault'); } catch (e) { return show(e.message, true); }
+  drawVault();
+  if (vault.job && !vault.job.done) vaultTimer = setTimeout(loadVault, 1500);
+  else if (was) { if (vault.job.error) show(vault.job.error, true); else { await load(); show('已完成。'); } }
+}
+async function vaultDo(body) {
+  await flush();
+  try { vault = await vaultPost({ ...body, agree: true }); drawVault(); vaultTimer = setTimeout(loadVault, 1000); } catch (e) { show(e.message, true); }
+}
+const KEY_RISK = '会读取一次电脑微信的进程内存，取得本机聊天数据库的密钥。这不是微信官方提供的方式，无法保证不影响微信账号，包括被限制或封号的可能。';
+$('vaultInstall').onclick = async () => {
+  if (await sure('安装 ChatVault？', `将依次进行：\n1. 下载并安装开源程序 ChatVault，下载约 60 MB，安装后约 140 MB。\n2. ${KEY_RISK}\n3. 解密一份聊天记录副本存放在本机，大小取决于聊天数量。能使用这台电脑的人可能读到它。\n\n请先确认电脑微信已登录当前大号。`, '同意并安装')) vaultDo({ action: 'install', dir: $('vaultDir').value });
+};
+$('vaultUpgrade').onclick = async () => { if (await sure(`升级到 ${vault.want}？`, '聊天副本和密钥不变，不会读取微信内存。升级后无法查询时会自动退回原版本。如有 Claude Code 等程序正在使用 ChatVault，请先关闭。', '升级')) vaultDo({ action: 'upgrade' }); };
+$('vaultRekey').onclick = async () => { if (await sure('重新取密钥？', `仅在无法同步新消息时需要，请勿频繁操作。${KEY_RISK}\n\n请先确认电脑微信已登录当前大号。`, '同意并继续')) vaultDo({ action: 'rekey' }); };
+$('vaultUninstall').onclick = async () => {
+  if (!await sure('卸载 ChatVault？', '卸载后无法检索历史消息，微信本身的聊天记录不受影响。', '卸载')) return;
+  const wipe = vault.ready && await sure('同时删除聊天副本？', `位置：${data.vault.dir}\n删除解密后的聊天副本、密钥和屏蔽名单，不可恢复。选择“取消”则只卸载程序，保留副本。`, '删除副本');
+  vaultDo({ action: 'uninstall', wipe });
+};
 let relays = [], relayLabels = new Map(); // 消息转发：[{ from, to, who, word }]，from 和 to 是 wxid
 const relayChats = () => [...data.friends, ...data.groups], relayTargets = () => [{ wxid: 'filehelper', name: '文件传输助手' }, ...relayChats()];
 function drawRelays() {
@@ -1374,7 +1435,7 @@ $('addBrief').onclick = async () => {
 
 // ---------- 自动保存：点选的马上存，打字的等离开输入框再存 ----------
 const payload = () => ({
-  acc, alts: [...alts.keys()], groups: [...groups.keys()], admins: [...admins], adminDirect: $('direct').checked, ai,
+  acc, alts: [...alts.keys()], groups: [...groups.keys()], admins: [...admins], mode: $('mode').value, ai,
   trigger: { prefix: $('prefix').value, at: $('at').checked, priv: $('cuePriv').checked }, wrap: { prefix: $('wrapPrefix').value, suffix: $('wrapSuffix').value },
   groupReply: { quote: $('replyQuote').value, at: $('replyAt').checked }, archive: { on: $('archiveOn').checked, days: Number($('archiveDays').value) }, vault: { on: $('vaultOn').checked, dir: $('vaultDir').value },
   shortcuts: $('shortcuts').value.split('\n').filter(l => l.trim()).map(l => { const [, name, text] = l.match(/^([^=＝]*)[=＝](.*)$/) || [, l, '']; return { name: name.trim(), text: text.trim() }; }),
@@ -1382,7 +1443,7 @@ const payload = () => ({
   chatAi: aiChats().filter(k => chatAi.has(k)).sort().map(wxid => ({ wxid, ...chatAi.get(wxid) })), defaults: [...defaults].sort().map(([engine, model]) => ({ engine, model })), autoSwitch: $('autoSwitch').checked,
   limits: { alt: Number($('limitAlt').value), group: Number($('limitGroup').value) },
   alerts: $('alerts').value.split('\n').map(s => s.trim()).filter(Boolean), recall: $('recall').value, relays, paseo: { sync: $('paseoSync').checked, push: $('paseoPush').value, direct: $('directOn').checked, pick: directPick }, moments: { who: [...watched.keys()].sort(), every: Number($('momentEvery').value) }, skills: $('skillsOn').checked,
-  progressAfter: Number($('progressAfter').value), idle: Number($('idle').value), longTip: Number($('longTip').value), stickers: $('stickers').checked, autoNote: { on: $('autoNote').checked, push: $('autoPush').checked },
+  progressAfter: Number($('progressAfter').value), idle: Number($('idle').value), longTip: Number($('longTip').value), renew: Number($('renew').value), stickers: $('stickers').checked, autoNote: { on: $('autoNote').checked, push: $('autoPush').checked },
   mute: [...mute].sort(), quiet: { on: $('quietOn').checked, from: $('quietFrom').value, to: $('quietTo').value, pass: [...pass].sort() }, programs,
   workDir: $('workDir').value.trim(), memory: { on: $('memOn').checked, dir: $('memDir').value.trim() },
 });
@@ -1451,7 +1512,7 @@ function changed() {
   drawList();
   $('pushRow').hidden = !$('autoNote').checked || !$('memDir').value.trim();
   $('quietTime').hidden = !$('quietOn').checked; $('kinds').className = `kinds${$('quietOn').checked ? '' : ' off'}`;
-  $('directNote').hidden = !$('direct').checked;
+  $('modeNote').hidden = $('mode').value !== 'bypass';
   const prefix = $('prefix').value.trim();
   $('sampleAsk').textContent = prefix ? `${prefix} 今天天气怎么样` : $('at').checked ? '@大号 今天天气怎么样' : '（未设置触发方式，不会回答）';
   $('anyNote').hidden = $('anyPrefix').disabled = !$('anyPrivate').checked && !$('anyGroups').checked;
@@ -1462,12 +1523,12 @@ function changed() {
   const fill = id => $(id).value.replaceAll('{模型}', () => /^[A-Z][a-z]+ \d/.test(name) ? `Claude ${name}` : name).replaceAll('{强度}', ai.effort || 'medium');
   $('sampleAnswer').textContent = `${$('replyAt').checked ? '@小号 ' : ''}${fill('wrapPrefix')}晴，最高 12 度。${fill('wrapSuffix')}`;
   for (const b of all('[data-token]')) b.disabled = $('wrapSuffix').value.includes(b.dataset.token.slice(-4));
-  const now = { chats: alts.size + groups.size || '', model: engineName(ai.engine), notice: $('quietOn').checked ? '免打扰' : '', more: $('direct').checked ? '免确认' : '' };
+  const now = { chats: alts.size + groups.size || '', model: engineName(ai.engine), notice: $('quietOn').checked ? '免打扰' : '', more: { bypass: 'Bypass', auto: '自动判断', edits: '自动改文件', ask: '' }[$('mode').value] };
   for (const b of all('[data-tab]')) { const s = b.querySelector('small'); s.textContent = now[b.dataset.tab] ?? ''; s.title = s.textContent; s.hidden = !s.textContent; }
   showState();
   if (saved && data.current && unsaved(pack(payload())).some(k => !typing.has(k))) later();
 }
-const TYPED = { prefix: 'trigger', wrapPrefix: 'wrap', wrapSuffix: 'wrap', workDir: 'workDir', memDir: 'memory', vaultDir: 'vault', shortcuts: 'shortcuts', anyPrefix: 'anywhere', alerts: 'alerts', limitAlt: 'limits', limitGroup: 'limits', modelName: 'ai', persona: 'chats', notes: 'chats', progressAfter: 'progressAfter', idle: 'idle', longTip: 'longTip', quietFrom: 'quiet', quietTo: 'quiet' }; // 输入框属于哪一项
+const TYPED = { prefix: 'trigger', wrapPrefix: 'wrap', wrapSuffix: 'wrap', workDir: 'workDir', memDir: 'memory', vaultDir: 'vault', shortcuts: 'shortcuts', anyPrefix: 'anywhere', alerts: 'alerts', limitAlt: 'limits', limitGroup: 'limits', modelName: 'ai', persona: 'chats', notes: 'chats', progressAfter: 'progressAfter', idle: 'idle', longTip: 'longTip', renew: 'renew', quietFrom: 'quiet', quietTo: 'quiet' }; // 输入框属于哪一项
 for (const [id, key] of Object.entries(TYPED)) {
   $(id).oninput ||= () => typed(key);
   $(id).onblur = () => { if (typing.delete(key)) later(0); };
@@ -1478,18 +1539,23 @@ for (const b of all('[data-token]')) b.onclick = () => { // 单独占一行，�
   changed();
 };
 for (const id of ['at', 'cuePriv', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'idleReport', 'compact', 'anyPrivate', 'anyGroups', 'skillsOn', 'autoSwitch', 'stickers', 'autoNote', 'autoPush', 'quietOn', 'recall', 'momentEvery', 'paseoSync', 'paseoPush']) $(id).onchange = changed;
-for (const [on, folder] of [['memOn', 'memDir'], ['vaultOn', 'vaultDir']]) $(on).onchange = async () => {
-  if ($(on).checked && !$(folder).value.trim()) { // 还没选文件夹就先选，选了才算打开
-    $(on).checked = false;
+$('memOn').onchange = async () => {
+  if ($('memOn').checked && !$('memDir').value.trim()) { // 还没选文件夹就先选，选了才算打开
+    $('memOn').checked = false;
     const dir = await pickDir('');
-    if (dir) { $(folder).value = dir; $(on).checked = true; }
+    if (dir) { $('memDir').value = dir; $('memOn').checked = true; }
   }
   changed();
 };
-$('direct').onchange = async () => {
-  if ($('direct').checked) {
-    $('direct').checked = false; // 点了确定才算
-    $('direct').checked = await sure('开启管理员操作免确认？', '写入文件、删除文件和运行命令都会立即执行，不再等待你回复“同意”。', '开启');
+$('vaultOn').onchange = () => {
+  if ($('vaultOn').checked && !$('vaultDir').value.trim()) { $('vaultOn').checked = false; return $('vaultInstall').onclick(); } // 还没装就先装，装好会自己打开
+  changed();
+};
+$('mode').onchange = async () => {
+  const old = JSON.parse(saved.mode);
+  if ($('mode').value === 'bypass' && old !== 'bypass') {
+    $('mode').value = old; // 点了确定才算
+    if (await sure('切换到 Bypass？', '写入文件、删除文件、运行命令和给他人发消息都会立即执行，不再等待你回复“同意”。', '切换')) $('mode').value = 'bypass';
   }
   changed();
 };
@@ -1502,7 +1568,7 @@ function fillForm() { // 按保存着的设置填好整页
   alts = new Map(data.alts.map(a => [a.wxid, a])); groups = new Map(data.selected.map(g => [g.wxid, g])); admins = new Set(data.admins);
   ai = { ...data.ai }; apiOpen = false;
   $('prefix').value = data.trigger.prefix; $('at').checked = data.trigger.at; $('cuePriv').checked = data.trigger.priv;
-  $('direct').checked = data.adminDirect; $('wrapPrefix').value = data.wrap.prefix; $('wrapSuffix').value = data.wrap.suffix;
+  $('mode').value = data.mode; $('wrapPrefix').value = data.wrap.prefix; $('wrapSuffix').value = data.wrap.suffix;
   $('replyQuote').value = data.groupReply.quote; $('replyAt').checked = data.groupReply.at;
   $('shortcuts').value = data.shortcuts.map(s => `${s.name} = ${s.text.replace(/\s*\n\s*/g, ' ')}`).join('\n');
   const choose = (id, value, text) => { // 在微信里能设成清单以外的数
@@ -1511,7 +1577,7 @@ function fillForm() { // 按保存着的设置填好整页
     s.value = value;
   };
   choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`); choose('idleReport', data.idleReport, `每 ${data.idleReport} 分钟汇报一次`); choose('compact', data.compact, `超过 ${data.compact} 万 token`);
-  $('progressAfter').value = data.progressAfter || ''; $('idle').value = data.idle; $('longTip').value = data.longTip || ''; $('stickers').checked = data.stickers;
+  $('progressAfter').value = data.progressAfter || ''; $('idle').value = data.idle; $('longTip').value = data.longTip || ''; $('renew').value = data.renew || ''; $('stickers').checked = data.stickers;
   $('autoNote').checked = data.autoNote.on; $('autoPush').checked = data.autoNote.push;
   mute = new Set(data.mute); pass = new Set(data.quiet.pass); programs = structuredClone(data.programs);
   $('quietOn').checked = data.quiet.on; $('quietFrom').value = data.quiet.from; $('quietTo').value = data.quiet.to;

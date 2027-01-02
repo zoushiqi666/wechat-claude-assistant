@@ -156,10 +156,10 @@ class TaskDesk {
     return receipt;
   }
   // 临时任务用独立空间。留有同名目录的项目不等于本助手拥有这个工作区。
-  async create(c,{ provider, model, thinking, cwd, name, text, key, temporary }) {
+  async create(c,{ provider, model, modeId, thinking, cwd, name, text, key, temporary }) {
     const tag = uid(), acc = this.account(), field = temporary ? 'wechat-temp':'wechat-task';
     const make = workspaceId => c.createAgent({
-      config:{ provider, model, thinkingOptionId:thinking || undefined, cwd, title:name },
+      config:{ provider, model, modeId, thinkingOptionId:thinking || undefined, cwd, title:name },
       labels:{ [field]:tag }, idempotencyKey:tag, ...(workspaceId && { workspaceId }),
     });
     const before = temporary && await c.fetchWorkspaces({ includeBackground:true, filter:{cwd} });

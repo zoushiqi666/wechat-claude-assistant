@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "claude.wechat.helper",
   "name": "Claude 助手",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "description": "通过微信使用本机 AI：优先直连 Paseo，读取可用模型并继续会话；离线时独立处理。支持自定义 API、进度与审批、文件和群聊。需要 Node.js 24；Paseo 直连需安装桌面版并启用服务商，自定义 API 需 Claude Code。",
   "platform": "windows-x64",
   "min_client_version": "1.2.27",

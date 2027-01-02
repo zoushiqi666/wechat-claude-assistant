@@ -118,6 +118,12 @@ test('恢复：按原消息 ID 取答复，跳过其他轮次',()=>{
   assert.equal(matchReply(entries,{message:'missing'}),null);
   assert.equal(matchReply([{turnId:'1',item:entries[0]},{turnId:'2',item:entries[1]}],{message:'u1'}),'');
 });
+test('恢复：中途插过话时，一直取到最后一句的答复',()=>{
+  const say=(messageId,text)=>[{type:'user_message',messageId},{type:'assistant_message',text}];
+  const entries=[...say('u1','先做'),...say('s1','改好了'),...say('u2','别的')];
+  assert.match(matchReply(entries,{message:'u1',steers:['s1']}),/改好了/);
+  assert.doesNotMatch(matchReply(entries,{message:'u1',steers:['s1']}),/别的/);
+});
 test('恢复：兼容无编号旧消息，重复同文时不猜测',()=>{
   const time=Date.now(),r={time,hash:digest('相同'),message:'u'};
   const e={timestamp:new Date(time).toISOString(),item:{type:'user_message',text:'相同'}};

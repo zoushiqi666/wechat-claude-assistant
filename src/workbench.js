@@ -178,9 +178,14 @@ function matchReply(entries, record) {
   }
   if (at < 0) return null;
   let answer;
+  const turns = new Set([entries[at].turnId]); // 中途插的话还算这一件事，它可能另开了一轮
   for (let i=at+1;i<matches.length;i++) {
-    if (matches[i].type === 'user_message') break;
-    if (entries[at].turnId && entries[i].turnId && entries[i].turnId !== entries[at].turnId) continue;
+    if (matches[i].type === 'user_message') {
+      if (!record.steers?.some(id => id === matches[i].clientMessageId || id === matches[i].messageId)) break;
+      turns.add(entries[i].turnId);
+      continue;
+    }
+    if (entries[at].turnId && entries[i].turnId && !turns.has(entries[i].turnId)) continue;
     if (matches[i].type === 'assistant_message' && matches[i].text) answer = matches[i].text;
   }
   return answer || '';
