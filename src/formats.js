@@ -120,7 +120,7 @@ async function* eventsOf(res) { // 一段一段来的，或者一次给完的，
     left = lines.pop();
     yield* read(lines);
   }
-  yield* read([left]);
+  yield* read([left + decoder.decode()]);
 }
 const check = e => { if (e.error) throw new Error(e.error.message || JSON.stringify(e.error)); };
 
@@ -149,17 +149,19 @@ const ANSWER = {
   },
   async responses(events) {
     const a = { text: '', calls: [] };
-    let items = [];
+    let items = [], streamed = '';
     for await (const e of events) {
       const r = e.response || (e.object === 'response' ? e : null);
       if (e.type === 'error') throw new Error(e.message || e.error?.message || '出错了');
       if (r) check(r); else check(e);
+      if (e.type === 'response.failed' || ['failed', 'cancelled'].includes(r?.status)) throw new Error('服务商未完成本次请求');
       if (e.type === 'response.output_item.done') items.push(e.item);
+      if (e.type === 'response.output_text.delta' && typeof e.delta === 'string') streamed += e.delta;
       if (r?.usage) { a.cached = r.usage.input_tokens_details?.cached_tokens || 0; a.in = r.usage.input_tokens - a.cached; a.out = r.usage.output_tokens; }
       if (r?.status === 'incomplete') a.full = true;
       if (!items.length && r?.output?.length) items = r.output;
     }
-    a.text = items.filter(i => i.type === 'message').flatMap(i => i.content).map(c => c.text || c.refusal || '').join('');
+    a.text = items.filter(i => i.type === 'message').flatMap(i => i.content || []).map(c => c.text || c.refusal || '').join('') || streamed;
     a.calls = items.filter(i => i.type === 'function_call').map(i => ({ id: i.call_id, name: i.name, args: i.arguments }));
     return a;
   },
@@ -202,7 +204,22 @@ async function convert({ format, url: base, key, model, effort }, req, res, url,
   const fail = (status, message) => json(status, { type: 'error', error: { type: 'api_error', message: String(message).slice(0, 1000) } });
   if (req.method !== 'POST' || !/^\/v1\/messages(\/count_tokens)?(\?|$)/.test(url)) return json(404, {});
   if (url.includes('count_tokens')) return json(200, { input_tokens: Math.ceil(raw.length / 3) }); // 估个大概
-  const body = JSON.parse(raw), tools = (body.tools || []).filter(t => t.input_schema);
+  const body = JSON.parse(raw);
+  // Paseo 的自定义 Claude 格式也通过回环网关，真实密钥仅在转发时加入。
+  if (format === 'anthropic') {
+    const controller = new AbortController();
+    res.once('close', () => controller.abort());
+    try {
+      const headers = { 'Content-Type': 'application/json', ...authOf(format, key) };
+      if (req.headers['anthropic-beta']) headers['anthropic-beta'] = req.headers['anthropic-beta'];
+      const upstream = await fetch(base + '/v1/messages', { method: 'POST', headers, body: JSON.stringify({ ...body, model }), redirect: 'error', signal: controller.signal });
+      if (!upstream.ok) { await upstream.body?.cancel(); return fail(upstream.status, '上游 Claude 接口返回 ' + upstream.status); }
+      res.writeHead(200, { 'Content-Type': upstream.headers.get('content-type') || 'application/json' });
+      for await (const data of upstream.body) res.write(data);
+      return res.end();
+    } catch { return res.headersSent ? res.destroy() : fail(502, 'Claude 接口连接中断'); }
+  }
+  const tools = (body.tools || []).filter(t => t.input_schema);
   if (tools.length < (body.tools || []).length) return fail(400, '这种接口格式不带联网搜索');
   const system = blocksOf(body.system).map(b => b.text).filter(t => t && !t.startsWith('x-anthropic-billing-header')).join('\n\n');
   const [place, ask] = REQUEST[format]({ model, system, list: unpack(body.messages), tools, effort });

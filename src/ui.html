@@ -81,6 +81,9 @@
   .guide { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; counter-reset: n; }
   .guide li { counter-increment: n; background: var(--in); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; justify-items: start; }
   .guide li b::before { content: counter(n) ". "; color: var(--main); }
+  .guide li.done b::before { content: "✓ "; color: var(--ok); }
+  .guide li.fail p { color: var(--bad); }
+  button.card { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; text-align: left; font: inherit; font-size: 13px; }
   .guide p { font-size: 13px; }
   .kinds th:not(:first-child), .kinds td:not(:first-child) { text-align: center; width: 86px; }
   .kinds th, .kinds td { padding: 6px 4px; vertical-align: middle; }
@@ -115,14 +118,28 @@
   textarea { resize: vertical; }
   input:disabled, select:disabled { opacity: .5; }
   .field { display: grid; gap: 5px; }
+  .relay { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
   .field > label { justify-self: start; }
   .line { display: flex; gap: 10px; align-items: center; }
   .line > label { flex: 1; min-width: 0; display: grid; gap: 5px; }
   #apiForm { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
-  #apiBox { display: grid; gap: 14px; }
+  #apiBox { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   #apiFound { max-height: 236px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
   #apiFound .row { cursor: pointer; }
   .using { background: var(--okbg); color: var(--ok); border-radius: 99px; padding: 2px 12px; font-size: 13px; margin-left: auto; }
+  #directBox { border-top: 3px solid var(--main); }
+  #directBox p, #directBox summary, #directHelp { margin: 0; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+  #directBox a, #directHelp a { color: var(--main); }
+  #directBox summary { cursor: pointer; color: var(--main); }
+  #directBox .set select { width: min(340px, 100%); max-width: 100%; }
+  #directBox .set { flex-wrap: wrap; }
+  #directState { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  #directBadge { background: var(--in); color: var(--dim); border-radius: 12px; padding: 2px 10px; font-size: 13px; }
+  #directBadge.good { background: var(--okbg); color: var(--ok); }
+  #directActive { color: var(--main); font-weight: 600; }
+  #directGuide { padding: 9px 12px; background: var(--in); border-radius: 10px; }
+  #directGuide ol { margin: 6px 0 0; padding-left: 22px; font-size: 13px; }
+  #directRefresh { margin-left: auto; }
   .sw { appearance: none; width: 36px; height: 20px; border-radius: 99px; background: var(--dim); opacity: .55; margin: 0; flex: none; position: relative; cursor: pointer; transition: background .15s; }
   .sw::after { content: ""; position: absolute; inset: 3px auto auto 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
   .sw:checked { background: var(--main); opacity: 1; }
@@ -230,6 +247,29 @@
     #chatList { max-height: 260px; }
     .row, .set, .item { flex-wrap: wrap; }
   }
+  .deskbar { display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; }
+  .deskbar h2 { margin-right:auto; }
+  #deskNote, #routeNote, #captureNote, #deskPanel p { font-size:13px; line-height:1.6; margin:0; overflow-wrap:anywhere; }
+  .deskgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr)); gap:10px; }
+  .deskgrid div { background:var(--in); padding:9px 13px; border-radius:10px; color:var(--dim); font-size:13px; }
+  .deskgrid b { display:block; font-size:20px; color:var(--text); font-variant-numeric:tabular-nums; }
+  #taskRows { max-height:440px; overflow:auto; scrollbar-gutter:stable; }
+  #taskRows details { padding:10px 2px; }
+  #taskRows details + details { border-top:1px solid var(--line); }
+  #taskRows summary { cursor:pointer; display:flex; gap:10px; align-items:center; }
+  #taskRows summary span { overflow-wrap:anywhere; min-width:0; flex:1; }
+  #taskRows summary small { display:block; color:var(--dim); }
+  .jobstate { font-size:12px; padding:3px 9px; background:var(--in); color:var(--dim); border-radius:12px; }
+  .jobstate.active { background:var(--okbg); color:var(--ok); }
+  .jobstate.attention { background:var(--warn); color:var(--warntext); }
+  #taskRows .controls { padding:12px; background:var(--in); border-radius:10px; margin-top:9px; display:grid; gap:10px; grid-template-columns:minmax(0,1fr); }
+  #taskRows .deskbar select, #taskRows .deskbar input { flex:1 1 180px; min-width:0; max-width:100%; }
+  #routes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr)); gap:12px; }
+  #routes .field { min-width:0; }
+  #routes select { width:100%; max-width:100%; }
+  #shareAlert { display:grid;gap:8px; border:1px solid var(--bad);border-radius:12px; padding:10px; font-size:13px; color:var(--bad); }
+  #videoShare { max-width:360px; width:100%; max-height:180px; background:var(--in); border-radius:12px; }
+  #deskPanel .main { white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -237,154 +277,204 @@
   <aside>
     <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></div><div><b>Claude 助手</b><small id="version"></small></div></div>
     <nav role="tablist" aria-label="设置分类" id="nav"></nav>
+    <div id="shareAlert" hidden><b id="sharingClock">正在共享画面</b><button type="button" id="stopVisible">立即停止共享</button></div>
     <div class="host">
       <div class="state"><span class="dot off" id="online">正在连接</span></div>
       <div><span>大号</span><span id="account">读取中</span></div>
-      <div><span>在做 / 排队</span><b id="busy">0 / 0</b></div>
+      <div><span>执行中 / 排队</span><b id="busy">0 / 0</b></div>
     </div>
   </aside>
   <main>
     <div class="top">
       <h1 id="title"></h1>
-      <div class="btns"><span class="pill" id="pill" hidden></span><button id="reload">刷新</button></div>
+      <div class="btns"><span class="pill" id="pill" hidden></span><button id="openGuide">使用引导</button><button id="reload">刷新</button></div>
     </div>
     <section id="wait" hidden><p>正在读取微信……</p></section>
 
     <div class="panel" data-panel="home" role="tabpanel">
       <section id="guide" hidden>
-        <div class="head"><h2>第一次用，三步就好</h2><button id="guided">知道了，收起来</button></div>
+        <div class="head"><h2>快速开始</h2><span class="dim" id="guideCount"></span><button id="guided">收起</button></div>
         <ol class="guide">
-          <li><b>谁能用</b><p>你自己在手机的“文件传输助手”里发消息就能用。想让自己的小号、群也能用，再去加。</p><button data-go="chats">加小号或群</button></li>
-          <li><b>用哪个 AI</b><p id="guideAi">正在看这台电脑上装了哪些……</p><button data-go="model">换一个</button></li>
-          <li><b>发一条试试</b><p id="guideHello">点一下，它会在文件传输助手里先跟你打个招呼，你在手机上回它一句。</p><button class="main" id="hello">发一条试试</button></li>
+          <li id="stepWechat"><b>连接微信</b><p></p></li>
+          <li id="stepAi"><b>配置 AI 模型</b><p></p><button data-go="model">模型设置</button></li>
+          <li id="stepTest"><b>发送测试消息</b><p></p><button class="main" id="hello">发送测试消息</button></li>
+          <li id="stepUsers"><b>授权小号和群聊（可选）</b><p></p><button data-go="chats">会话管理</button></li>
         </ol>
+        <h2>常用功能</h2>
+        <div class="cards">
+          <button class="card" data-go="notice" data-at="jobs"><b>定时任务与早报</b><p>每天定时推送天气、资讯和建议，也可以在微信里直接说“每天 8 点提醒我……”。</p></button>
+          <button class="card" data-go="notice" data-at="alerts"><b>关键词提醒</b><p>群里提到指定内容时通知你。不消耗 AI 额度。</p></button>
+          <button class="card" data-go="notice" data-at="recall"><b>防撤回</b><p>对方撤回的消息会转发给你。不消耗 AI 额度。</p></button>
+          <button class="card" data-go="notice" data-at="relayFrom"><b>消息转发</b><p>将指定好友或群聊的消息自动转发到其他会话。不消耗 AI 额度。</p></button>
+          <button class="card" data-go="more" data-at="archiveOn"><b>群聊总结</b><p>开启群聊记录后，可随时总结群里聊过的内容。</p></button>
+        </div>
+        <p class="dim">在微信里发送“说明”可查看完整用法，发送“设置”可查看当前配置。</p>
       </section>
       <section>
-        <div class="head"><h2>用了多少</h2><span class="dim" id="todayText"></span><div class="seg" id="period" role="radiogroup" aria-label="看哪段时间"></div></div>
+        <div class="head"><h2>用量概况</h2><span class="dim" id="todayText"></span><div class="seg" id="period" role="radiogroup" aria-label="统计周期"></div></div>
         <div class="tiles" id="tiles"></div>
       </section>
       <div class="cols wide">
         <section>
-          <div class="head"><h2>每天回答了几次</h2><button class="q" data-help="按这台电脑的时间算。token 含重复读的上下文，不是会员额度的余量。"></button></div>
+          <div class="head"><h2>每日回答次数</h2><button class="q" data-help="按本机时间统计。token 包含每次重复读取的上下文，不代表会员额度的余量。"></button></div>
           <div class="chart" id="chart"><div class="ticks" id="ticks"></div><div class="plot" id="plot"></div><div class="days" id="days"></div><div id="tip" hidden></div></div>
-          <details class="more"><summary>看表格</summary><div class="wrap"><table id="dayTable"></table></div></details>
+          <details class="more"><summary>数据明细</summary><div class="wrap"><table id="dayTable"></table></div></details>
         </section>
-        <section><h2>哪个聊天用得多</h2><div class="rank" id="rank"></div></section>
+        <section><h2>会话用量排行</h2><div class="rank" id="rank"></div></section>
       </div>
       <section>
-        <div class="head"><h2>运行记录</h2><button class="q" data-help="留 30 天，只存在这台电脑上。点“看步骤”能看到时间花在哪、每一步做了什么。聊天内容只记开头 50 个字，像密码的会遮掉。"></button><div class="seg" id="runFilter" role="radiogroup" aria-label="看哪些"></div></div>
+        <div class="head"><h2>运行记录</h2><button class="q" data-help="保留 30 天，仅存储在本机。点击“查看步骤”可查看每一步的操作和耗时。聊天内容只记录前 50 个字，疑似密码的内容会被遮盖。"></button><div class="seg" id="runFilter" role="radiogroup" aria-label="看哪些"></div></div>
         <div class="wrap"><table id="runTable"></table></div>
-        <button id="moreRuns" class="center" hidden>再看 50 条</button>
+        <button id="moreRuns" class="center" hidden>加载更多</button>
       </section>
     </div>
 
+    <div class="panel" id="deskPanel" data-panel="desk" role="tabpanel">
+      <section>
+        <div class="deskbar"><h2>Paseo 任务</h2><span class="jobstate" id="eventState">检测中</span><button type="button" id="refreshDesk">刷新</button></div>
+        <div class="deskgrid" id="deskCount"></div>
+        <input id="taskSearch" aria-label="搜索任务" type="search" placeholder="查找任务、服务商或模型">
+        <div id="taskRows"></div>
+        <p id="deskNote" role="status" class="dim"></p>
+        <p class="dim">展开任务可暂停、继续、取消、排队和切换模型。暂停会中断本轮，继续时保留原会话。临时任务完成后仅归档助手创建且无人占用的临时工作区。</p>
+      </section>
+      <section>
+        <div class="deskbar"><h2>智能模型路由</h2><button type="button" id="saveRoutes" class="main">保存路由</button></div>
+        <label class="set"><span>按消息内容选择模型<i>只对直连生效，聊天专属模型优先。识别在本机完成，不额外调用模型。</i></span><input type="checkbox" id="smartOn" class="sw"></label>
+        <div id="routes"></div>
+        <p id="routeNote" role="status" class="dim">各服务商分别保留上下文和计费。关闭时使用“AI 模型”页的配置。</p>
+      </section>
+      <section>
+        <div class="deskbar"><h2>屏幕共享</h2><button type="button" class="main" id="shareBegin">选择屏幕或窗口</button><button type="button" id="shareStop" hidden>停止共享</button></div>
+        <p>在本机选择要共享的屏幕、窗口或标签页，仅本人手机的文件传输助手能发“看看电脑”获取一张当前画面。“看看窗口”仅返回选定窗口或标签页。</p>
+        <video id="videoShare" hidden muted playsinline></video>
+        <p class="dim" id="captureNote" role="status">尚未共享。每次最长 15 分钟，关闭页面即结束。仅在请求时发送截图，不录音、不写入磁盘。</p>
+      </section>
+    </div>
     <div class="panel" data-panel="chats" role="tabpanel">
       <div class="split">
         <section class="side">
-          <div class="head"><h2>能用它的</h2><button id="add" aria-expanded="false" aria-controls="adder">加小号或群</button></div>
-          <div id="chatList" role="listbox" aria-label="选一个聊天"></div>
+          <div class="head"><h2>已授权会话</h2><button id="add" aria-expanded="false" aria-controls="adder">添加授权</button></div>
+          <div id="chatList" role="listbox" aria-label="选择会话"></div>
         </section>
         <section id="detail">
-          <div class="head"><h2 id="chatName"></h2><span class="dim" id="chatSub"></span><div class="btns right"><button id="openTalk" title="和微信里是同一条对话，两边都能接着聊">在桌面版打开</button><button id="dropChat">移除</button></div></div>
-          <label class="set" id="adminRow"><span>管理员<button type="button" class="q" data-help="管理员能读整台电脑、用大号的微信收发消息、改这里的设置，它要做的事由它自己同意。小号要私聊大号才有这些权限，在群里没有。不是大号好友的当不了。"></button></span><input type="checkbox" class="sw" id="chatAdmin"></label>
-          <div class="set" id="chatAiRow"><span>用的模型</span><div class="ctl"><select id="chatModel" aria-label="这个聊天用的模型"></select><select id="chatEffort" aria-label="这个聊天的思考强度"></select></div></div>
-          <label class="set" id="limitAltRow"><span>每天最多回答几次<button type="button" class="q" data-help="免得额度被一个聊天用光。用完了会提示，第二天恢复，留空就是不限。所有小号共用这个数字，管理员不受限。"></button><i>每个小号都是这个数</i></span><input type="number" id="limitAlt" min="0" max="10000" placeholder="不限"></label>
-          <label class="set" id="limitGroupRow"><span>每天最多回答几次<button type="button" class="q" data-help="免得额度被一个群用光。用完了会提示，第二天恢复，留空就是不限。所有群共用这个数字。"></button><i>每个群都是这个数</i></span><input type="number" id="limitGroup" min="0" max="10000" placeholder="不限"></label>
-          <div class="field"><label for="persona">人设<button type="button" class="q" data-help="只改说话的口气，不改权限。留空就是原来的样子。"></button></label><textarea id="persona" rows="2" maxlength="500" placeholder="例如：毒舌但是关心我的闺蜜，爱用反问，每次不超过三句"></textarea></div>
-          <div class="field"><label for="notes">记忆<button type="button" class="q" data-help="一行一条，它在这个聊天里会一直记得，开新对话、换 AI 都还在。在微信里说“记住……”也会加到这里。"></button></label><textarea id="notes" rows="6" placeholder="我对花生过敏&#10;我家的猫叫豆包"></textarea></div>
+          <div class="head"><h2 id="chatName"></h2><span class="dim" id="chatSub"></span><div class="btns right"><button id="openTalk" title="定位当前聊天绑定的 Paseo 任务">在 Paseo 打开</button><button id="dropChat">移除</button></div></div>
+          <p id="directHelp" class="note" hidden>未检测到 Paseo 桌面版。<a href="https://paseo.sh/download" target="_blank" rel="noopener noreferrer">下载安装</a> 后，在「AI 模型」中重新检测。</p>
+          <label class="set" id="adminRow"><span>管理员<button type="button" class="q" data-help="管理员可以读取整台电脑的文件、使用大号的微信收发消息、修改设置，并自行审批自己发起的操作。权限仅在小号私聊大号时生效，在群聊中不生效。必须是大号的好友。"></button></span><input type="checkbox" class="sw" id="chatAdmin"></label>
+          <div class="set" id="chatAiRow"><span>会话专属模型</span><div class="ctl"><select id="chatModel" aria-label="会话专属模型"></select><select id="chatEffort" aria-label="会话专属思考强度"></select></div></div>
+          <label class="set" id="limitAltRow"><span>每日回答上限<button type="button" class="q" data-help="防止单个会话耗尽额度。达到上限后会提示，次日恢复，留空表示不限。管理员不受限制。"></button><i>对所有小号统一生效，分别计数</i></span><input type="number" id="limitAlt" min="0" max="10000" placeholder="不限"></label>
+          <label class="set" id="limitGroupRow"><span>每日回答上限<button type="button" class="q" data-help="防止单个群聊耗尽额度。达到上限后会提示，次日恢复，留空表示不限。"></button><i>对所有群聊统一生效，分别计数</i></span><input type="number" id="limitGroup" min="0" max="10000" placeholder="不限"></label>
+          <div class="field"><label for="persona">角色设定（人设）<button type="button" class="q" data-help="只影响表达风格，不影响权限。留空使用默认风格。"></button></label><textarea id="persona" rows="2" maxlength="500" placeholder="例如：毒舌但是关心我的闺蜜，爱用反问，每次不超过三句"></textarea></div>
+          <div class="field"><label for="notes">记忆<button type="button" class="q" data-help="每行一条，在该会话中长期有效，新建对话或切换 AI 后仍会保留。在微信里说“记住……”也会添加到这里。"></button></label><textarea id="notes" rows="6" placeholder="我对花生过敏&#10;我家的猫叫豆包"></textarea></div>
         </section>
       </div>
       <div class="cols" id="adder" hidden>
         <section>
-          <div class="head"><h2>选小号</h2><button class="q" data-help="点开群，勾里面的人；或者从好友里选。选中的号能指挥这台电脑，请只选你自己的号。"></button></div>
+          <div class="head"><h2>授权小号</h2><button class="q" data-help="展开群聊选择成员，或从好友中选择。被授权的账号可以指挥这台电脑，请只选择你自己的账号。"></button></div>
           <input type="search" id="findAlt" placeholder="搜索群成员和好友" aria-label="搜索群成员和好友">
           <div class="list" id="friends"></div>
         </section>
         <section>
-          <div class="head"><h2>选群</h2><button class="q" data-help="勾上的群会出现在“选小号”里。没选成小号的人在群里发什么都不理。"></button></div>
+          <div class="head"><h2>授权群聊</h2><button class="q" data-help="选中的群聊会出现在“授权小号”中。群内未授权成员的消息不会触发回答。"></button></div>
           <input type="search" id="findGroup" placeholder="搜索群" aria-label="搜索群">
           <div class="list" id="groups"></div>
         </section>
       </div>
       <section>
-        <label class="set"><span>空闲时自己整理记忆<button type="button" class="q" data-help="只看文件传输助手和管理员的聊天。小习惯、偏好记进上面那个聊天的“记忆”；有记忆文件夹的，还会把有结论的项目进展、排错写进文件夹里的专题。每次整理会花一点额度，密码密钥不记。"></button></span><input type="checkbox" class="sw" id="autoNote"></label>
-        <label class="set" id="pushRow"><span>写完用 git 备份并推送<i>记忆文件夹本身是 git 仓库时才有用</i></span><input type="checkbox" class="sw" id="autoPush"></label>
+        <label class="set"><span>自动整理记忆<button type="button" class="q" data-help="空闲时整理文件传输助手和管理员的对话：习惯和偏好写入该会话的“记忆”；设置了记忆文件夹的，还会把有结论的项目进展写入文件夹。每次整理会消耗少量额度，不记录密码和密钥。"></button></span><input type="checkbox" class="sw" id="autoNote"></label>
+        <label class="set" id="pushRow"><span>通过 git 备份并推送<i>仅当记忆文件夹是 git 仓库时生效</i></span><input type="checkbox" class="sw" id="autoPush"></label>
         <details class="more" id="learnedBox"><summary id="learnedTitle"></summary><div class="rows" id="learned"></div></details>
       </section>
     </div>
 
     <div class="panel" data-panel="model" role="tabpanel">
+      <section id="directBox">
+        <div class="head"><h2>Paseo 直连</h2><span id="directBadge" role="status">正在检测</span><button type="button" id="directRefresh">重新检测</button></div>
+        <label class="set"><span>优先使用 Paseo<i>发送前未连接时才用独立会话。连接恢复后，下条消息回到原来的 Paseo 任务。</i></span><input class="sw" type="checkbox" id="directOn"></label>
+        <div class="set" id="directRouteRow"><label for="directRoute">直连模型<i>读取 Paseo 中已启用且可见的模型。会话专属模型优先。</i></label><select id="directRoute"></select></div>
+        <div class="set" id="directThinkRow" hidden><label for="directThink">直连思考强度<i>选项来自当前 Paseo 模型</i></label><select id="directThink"></select></div>
+        <div id="directState"><p id="directActive"></p></div>
+        <p class="dim" id="paseoRouteNote"></p>
+        <details id="directGuide"><summary>连接与安装帮助</summary>
+          <ol>
+            <li><a href="https://paseo.sh/download" target="_blank" rel="noopener noreferrer">下载 Paseo 桌面版</a>，安装并打开。在服务商设置中启用并登录所需服务，确认能在电脑上开始对话。</li>
+            <li>点“重新检测”。用自己的 API 时选“跟随助手”，在下方添加 API。自定义 API 通过本机 <a href="https://code.claude.com/docs/zh-CN/setup" target="_blank" rel="noopener noreferrer">Claude Code</a> 转接，请先安装，重启助手。密钥仅保存在助手中。</li>
+            <li>使用 WorkBuddy 时安装 <code>npm install -g @tencent-ai/codebuddy-code</code>，运行 <code>codebuddy</code> 登录，并在 Paseo 启用 CodeBuddy 服务商。</li>
+            <li>在微信发“Paseo模型”查看列表；发“回电脑”打开对应任务。未开启直连时，下方的 AI 独立工作。</li>
+          </ol>
+        </details>
+      </section>
       <section>
-        <div class="head"><h2>用哪个 AI</h2><button class="q" data-help="三个里选一个来回答。不同 AI 的对话是分开的，换回来还能接着聊。某个聊天想用别的，在“聊天”里单独选。"></button><span class="using" id="using"></span></div>
+        <div class="head"><h2>AI 服务</h2><button class="q" data-help="选择用于回答的 AI 服务。不同服务的对话相互独立，切换回来后可以继续。如需为某个会话单独指定，请前往“会话管理”。"></button><span class="using" id="using"></span></div>
         <div class="cards">
-          <label class="card"><input type="radio" name="engine" value="claude"><b>Claude</b><p>这台电脑上登录的 Claude 会员。</p><p id="noClaude" hidden>没找到 Claude Code，要先安装并登录，再重启这个应用。</p></label>
-          <label class="card"><input type="radio" name="engine" value="workbuddy"><b>WorkBuddy</b><p>用你的积分，聊的内容会发给腾讯和模型厂商。</p></label>
-          <label class="card"><input type="radio" name="engine" value="api"><b>自定义模型（API）</b><p>DeepSeek、Kimi、中转站这些，按用量付费，内容会发给它。</p></label>
+          <label class="card"><input type="radio" name="engine" value="claude"><b>Claude</b><p>使用本机已登录的 Claude 会员。</p><p id="noClaude" hidden>未检测到 Claude Code，请先安装并登录，然后重启本应用。</p></label>
+          <label class="card"><input type="radio" name="engine" value="workbuddy"><b>WorkBuddy</b><p>使用你的 WorkBuddy 积分，对话内容会发送给腾讯和模型厂商。</p></label>
+          <label class="card"><input type="radio" name="engine" value="api"><b>自定义模型（API）</b><p>DeepSeek、Kimi、中转站等，按用量计费，对话内容会发送给服务商。</p></label>
         </div>
-        <p class="note" id="noWorkbuddy" hidden>还没装 WorkBuddy 的命令行。打开电脑终端，运行 <code>npm install -g @tencent-ai/codebuddy-code</code>，再运行 <code>codebuddy</code> 登录，然后重启这个应用。</p>
+        <p class="note" id="noWorkbuddy" hidden>未检测到 WorkBuddy 命令行。请打开终端运行 <code>npm install -g @tencent-ai/codebuddy-code</code>，再运行 <code>codebuddy</code> 登录，然后重启本应用。</p>
         <div id="apiBox" hidden>
-          <div class="head"><h2>用哪一家</h2><button class="q" data-help="能做的事和权限都跟 Claude 一样。这台电脑上要装好 Claude Code，由它来干活。"></button></div>
+          <div class="head"><h2>API 服务商</h2><button class="q" data-help="功能和权限与 Claude 一致。需要本机已安装 Claude Code，由它执行操作。"></button></div>
           <div class="rows" id="apis"></div>
           <form id="apiForm" autocomplete="off" hidden>
-            <div class="field" id="apiPresetBox"><b>哪一家</b><div class="seg" id="apiPreset" role="radiogroup" aria-label="哪一家"></div></div>
+            <div class="field" id="apiPresetBox"><b>服务商</b><div class="seg" id="apiPreset" role="radiogroup" aria-label="服务商"></div></div>
             <div class="field"><b>接口格式</b><div class="seg" id="apiFormat" role="radiogroup" aria-label="接口格式"></div><p id="apiFormatNote"></p></div>
             <div class="field"><label for="apiUrl">接口地址</label><input type="text" id="apiUrl" spellcheck="false" placeholder="https://"></div>
-            <div class="field"><label for="apiKey">密钥</label><input type="password" id="apiKey" autocomplete="new-password" spellcheck="false"><p>加密后存在这台电脑上，不会再显示出来，也不进日志。</p></div>
-            <div class="field"><label for="apiFind">模型</label><div class="line"><input type="text" id="apiFind" spellcheck="false" placeholder="填好地址和密钥会自动读出来，也能直接打模型名"><button type="button" id="apiRead">读取列表</button></div>
+            <div class="field"><label for="apiKey">密钥</label><input type="password" id="apiKey" autocomplete="new-password" spellcheck="false"><p>加密存储在本机，不会再次显示，也不会写入日志。</p></div>
+            <div class="field"><label for="apiFind">模型</label><div class="line"><input type="text" id="apiFind" spellcheck="false" placeholder="填写地址和密钥后自动读取，也可以直接输入模型名"><button type="button" id="apiRead">读取列表</button></div>
               <p id="apiFoundNote" role="status"></p><div id="apiFound" hidden></div></div>
-            <div class="field"><label for="apiName">名字（可以不填）</label><input type="text" id="apiName" maxlength="20" placeholder="不填就用网址里的名字"></div>
-            <div class="btns"><button class="main" id="apiSave">试一下并保存</button><button type="button" id="apiCancel">取消</button></div>
+            <div class="field"><label for="apiName">显示名称（可选）</label><input type="text" id="apiName" maxlength="20" placeholder="默认使用域名"></div>
+            <div class="btns"><button class="main" id="apiSave">测试并保存</button><button type="button" id="apiCancel">取消</button></div>
           </form>
-          <div class="btns"><button type="button" id="addApi">再加一家</button></div>
+          <div class="btns"><button type="button" id="addApi">添加服务商</button></div>
         </div>
         <div class="set" id="modelBox"><label for="model">模型<i id="modelNote"></i></label><div class="ctl"><select id="model"></select>
           <input type="text" id="modelName" placeholder="完整的模型名，例如 claude-opus-5-6" aria-label="完整的模型名" spellcheck="false" hidden></div></div>
-        <div class="set" id="effortBox"><span>思考强度<button type="button" class="q" data-help="越高想得越细，也越慢、越费额度。"></button><i id="effortNote" hidden>各家认得的不一样，换的时候会先试一下，它不认就不换</i></span><div class="seg" id="effort" role="radiogroup" aria-label="思考强度"></div></div>
+        <div class="set" id="effortBox"><span>思考强度<button type="button" class="q" data-help="强度越高，思考越充分，耗时和额度消耗也越高。"></button><i id="effortNote" hidden>各服务商支持的强度不同，切换时会先测试，不支持则保持不变</i></span><div class="seg" id="effort" role="radiogroup" aria-label="思考强度"></div></div>
       </section>
       <section>
-        <div class="head"><h2>聊得太长时</h2><button class="q" data-help="每说一句，前面聊过的都要重读一遍，越长越慢、越费额度。压缩是把旧的变成摘要，细节会少一些。只管微信自己的对话，切换过来的电脑项目不压缩。"></button></div>
-        <div class="set"><label for="compact">多长就压缩<i>在后台压一份再换过来，你随时说话都照常回</i></label><select id="compact"><option value="10">超过 10 万 token</option><option value="15">超过 15 万 token</option><option value="20">超过 20 万 token</option><option value="30">超过 30 万 token</option><option value="0">不管，快满了再说</option></select></div>
-        <label class="set"><span>安静多久就压缩<i>没超过上面的长度不压；整理记忆要等它的 5 倍</i></span><span class="unit"><input type="number" id="idle" min="1" max="120">分钟</span></label>
-        <label class="set"><span>聊到多长提醒你开新对话<i>不理的话，每多 10 万再提醒一次；留空就不提醒</i></span><span class="unit"><input type="number" id="longTip" min="0" max="100" placeholder="不提醒">万 token</span></label>
+        <div class="head"><h2>上下文管理</h2><button class="q" data-help="每次回答都会重新读取之前的对话，对话越长，耗时和额度消耗越高。压缩会将较早的内容转为摘要，部分细节会丢失。仅对微信中的对话生效，不影响切换过来的电脑项目。"></button></div>
+        <div class="set"><label for="compact">自动压缩阈值<i>在后台进行，不影响正常回答</i></label><select id="compact"><option value="10">超过 10 万 token</option><option value="15">超过 15 万 token</option><option value="20">超过 20 万 token</option><option value="30">超过 30 万 token</option><option value="0">接近上限时再压缩</option></select></div>
+        <label class="set"><span>压缩前空闲时间<i>达到阈值并空闲这么久后开始；自动整理记忆为它的 5 倍</i></span><span class="unit"><input type="number" id="idle" min="1" max="120">分钟</span></label>
+        <label class="set"><span>新对话提醒阈值<i>之后每增加 10 万 token 再提醒一次；留空不提醒</i></span><span class="unit"><input type="number" id="longTip" min="0" max="100" placeholder="不提醒">万 token</span></label>
       </section>
       <section>
-        <div class="head"><h2>每个 AI 的默认模型</h2><button class="q" data-help="选了“默认模型”、换到这个 AI，或自动换过来时，就用它。"></button></div>
+        <div class="head"><h2>默认模型与故障切换</h2><button class="q" data-help="选择“默认模型”、切换到该服务或自动切换时使用。"></button></div>
         <div class="rows" id="defaults"></div>
-        <label class="set"><span>现在的 AI 用不了时，自动换另一个<button type="button" class="q" data-help="没登录、额度用完、连不上这些都算。按上面从上到下的顺序换，十分钟后再试原来那个。"></button><i>聊的内容会发给换过去的那家，按用量付费的会花钱</i></span><input type="checkbox" class="sw" id="autoSwitch"></label>
+        <label class="set"><span>故障自动切换<button type="button" class="q" data-help="当前服务未登录、额度用尽或无法连接时，按上方顺序切换到下一个可用服务，十分钟后重试原服务。"></button><i>对话内容会发送给切换后的服务商，按用量计费的会产生费用</i></span><input type="checkbox" class="sw" id="autoSwitch"></label>
       </section>
     </div>
 
     <div class="panel" data-panel="reply" role="tabpanel">
       <section>
-        <h2>怎么叫它</h2>
-        <div class="set"><label for="prefix">小号的暗号<button type="button" class="q" data-help="在群里，小号发的消息以它开头，或者 @大号，它才会回。同一个群里的小号共用这个群的对话。空着时私聊用 #。"></button></label><input type="text" id="prefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
-        <label class="set"><span>群里 @大号 也算</span><input type="checkbox" class="sw" id="at"></label>
-        <label class="set"><span>小号私聊也要加暗号<i>关掉就每句都看，很费额度</i></span><input type="checkbox" class="sw" id="cuePriv"></label>
-        <div class="set"><label for="follow">群里叫一次后，接着说不用再叫<button type="button" class="q" data-help="图片和表情也认。@别人、引用别人的话不算，明显是说给群友的它也不插嘴。发“结束”马上停。"></button></label><select id="follow"><option value="0">关，每次都要叫</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select></div>
+        <h2>触发方式</h2>
+        <div class="set"><label for="prefix">小号唤醒词<button type="button" class="q" data-help="小号在群聊中发送以唤醒词开头的消息，或 @大号，才会触发回答。同一群聊内的小号共用一条对话。留空时，私聊使用 #。"></button></label><input type="text" id="prefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
+        <label class="set"><span>群聊 @大号 时触发</span><input type="checkbox" class="sw" id="at"></label>
+        <label class="set"><span>私聊需要唤醒词<i>关闭后每条消息都会触发回答，额度消耗较高</i></span><input type="checkbox" class="sw" id="cuePriv"></label>
+        <div class="set"><label for="follow">群聊连续对话<button type="button" class="q" data-help="触发一次后，在设定时间内无需再次使用唤醒词，图片和表情同样有效。@他人、引用他人的消息除外。发送“结束”立即停止。"></button></label><select id="follow"><option value="0">关闭</option><option value="3">3 分钟内</option><option value="5">5 分钟内</option><option value="10">10 分钟内</option><option value="30">30 分钟内</option></select></div>
       </section>
       <section>
-        <div class="head"><h2>大号在别的聊天里叫它</h2><button class="q" data-help="用大号发“暗号 + 你要说的”，它就在那个聊天里回答。你在那里也是管理员。别人发同样的话不会触发。暗号选一个你平时不会用来开头的词。"></button></div>
-        <label class="set"><span>所有好友的私聊里都能用</span><input type="checkbox" class="sw" id="anyPrivate"></label>
-        <label class="set"><span>所有群里都能用</span><input type="checkbox" class="sw" id="anyGroups"></label>
-        <div class="set"><label for="anyPrefix">大号的暗号</label><input type="text" id="anyPrefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
-        <p class="note" id="anyNote">回答直接发在那个聊天里，对方看得到，别在那里问私事。要你同意的事和报错会发到文件传输助手。</p>
+        <div class="head"><h2>大号跨会话指令</h2><button class="q" data-help="大号在任意会话中发送“唤醒词 + 内容”，即可在该会话中得到回答，并保留管理员权限。他人发送相同内容不会触发。请选择日常聊天中不会用作开头的词。"></button></div>
+        <label class="set"><span>在所有私聊中启用</span><input type="checkbox" class="sw" id="anyPrivate"></label>
+        <label class="set"><span>在所有群聊中启用</span><input type="checkbox" class="sw" id="anyGroups"></label>
+        <div class="set"><label for="anyPrefix">大号唤醒词</label><input type="text" id="anyPrefix" placeholder="例如 # 或 小助手" spellcheck="false"></div>
+        <p class="note" id="anyNote">回答会直接发送到该会话，对方可见，请勿涉及隐私内容。操作审批和错误信息会发送到文件传输助手。</p>
       </section>
       <section>
-        <h2>回答的样子</h2>
-        <div class="line"><label>前缀<textarea id="wrapPrefix" rows="2" spellcheck="false"></textarea></label><label>后缀<textarea id="wrapSuffix" rows="2" spellcheck="false"></textarea></label></div>
-        <div class="btns"><button type="button" data-token="{模型}">后缀加上当前模型</button><button type="button" data-token="{强度}">后缀加上当前强度</button><button type="button" class="q" data-help="加在每次回答的最前面和最后面，可以留空，也可以换行。审批、报错这类通知不加。模型和强度写的是这条回答实际用的。"></button></div>
-        <div class="set"><label for="replyQuote">引用你发的那条<button type="button" class="q" data-help="私聊和群里都管用。引用比直接发慢一秒多，所以平时直接发；你连着说了几句、群里有人插话、或同时在做几件事时才引用。引用发出去的，手机上能看到，电脑微信的窗口里有时不显示。微信不让引用时，会自动改发普通消息。"></button></label><select id="replyQuote"><option value="smart">分不清回哪句时才引用</option><option value="always">每条都引用，慢一秒多</option><option value="off">不引用</option></select></div>
-        <label class="set"><span>群里 @ 提问的人</span><input type="checkbox" class="sw" id="replyAt"></label>
-        <label class="set"><span>闲聊时偶尔发个表情<button type="button" class="q" data-help="用你和小号发过的表情，AI 看气氛决定，聊正事不发。在文件传输助手里多发几个你喜欢的，它就有得用。"></button></span><input type="checkbox" class="sw" id="stickers"></label>
-        <div class="chat" aria-live="off" aria-label="在群里看起来是这样"><div class="me" id="sampleAsk"></div><div id="sampleAnswer"></div><div id="sampleQuote" hidden></div></div>
+        <h2>回复格式</h2>
+        <div class="line"><label>回复前缀<textarea id="wrapPrefix" rows="2" spellcheck="false"></textarea></label><label>回复后缀<textarea id="wrapSuffix" rows="2" spellcheck="false"></textarea></label></div>
+        <div class="btns"><button type="button" data-token="{模型}">插入当前模型</button><button type="button" data-token="{强度}">插入当前强度</button><button type="button" class="q" data-help="添加在每条回答的开头和结尾，可留空，支持换行。审批、报错等通知不添加。模型和强度以该条回答实际使用的为准。"></button></div>
+        <div class="set"><label for="replyQuote">引用回复<button type="button" class="q" data-help="私聊和群聊均生效。引用比直接发送慢约一秒。智能引用仅在连续发送多条、群内有人插话或同时处理多项任务时使用。引用消息在手机上正常显示，电脑微信窗口有时不显示。无法引用时自动改发普通消息。"></button></label><select id="replyQuote"><option value="smart">智能引用（推荐）</option><option value="always">始终引用</option><option value="off">不引用</option></select></div>
+        <label class="set"><span>群聊中 @提问者</span><input type="checkbox" class="sw" id="replyAt"></label>
+        <label class="set"><span>表情互动<button type="button" class="q" data-help="闲聊时由 AI 判断是否发送表情，使用你和小号发送过的表情。可以在文件传输助手中多发几个常用表情供其使用。"></button></span><input type="checkbox" class="sw" id="stickers"></label>
+        <div class="chat" aria-live="off" aria-label="群聊回复预览"><div class="me" id="sampleAsk"></div><div id="sampleAnswer"></div><div id="sampleQuote" hidden></div></div>
       </section>
       <section>
-        <h2>做得久的时候</h2>
-        <label class="set"><span>多久没答完，说一声做到哪儿了<i>留空就不说，随时发“进度”都能查</i></span><span class="unit"><input type="number" id="progressAfter" min="0" max="600" placeholder="不说">秒</span></label>
-        <div class="set"><label for="idleReport">列了计划的，一直没更新时<i>有更新才发，最多每分钟一条</i></label><select id="idleReport"><option value="0">不发，等有更新再说</option><option value="3">每 3 分钟也报一次</option><option value="5">每 5 分钟也报一次</option><option value="10">每 10 分钟也报一次</option></select></div>
+        <h2>进度汇报</h2>
+        <label class="set"><span>首次汇报时间<i>超过该时间仍未完成时汇报；留空不汇报，可随时发送“进度”查询</i></span><span class="unit"><input type="number" id="progressAfter" min="0" max="600" placeholder="不汇报">秒</span></label>
+        <div class="set"><label for="idleReport">定期汇报间隔<i>用于已列出计划的任务；有新进展时另行汇报，每分钟最多一条</i></label><select id="idleReport"><option value="0">仅在有进展时汇报</option><option value="3">每 3 分钟汇报一次</option><option value="5">每 5 分钟汇报一次</option><option value="10">每 10 分钟汇报一次</option></select></div>
       </section>
       <section>
-        <div class="head"><h2><label for="shortcuts">快捷指令</label></h2><button class="q" data-help="一行一个，写成“名字 = 要求”。在任何能用的聊天里发这个名字，就等于发了后面整段话。"></button></div>
+        <div class="head"><h2><label for="shortcuts">快捷指令</label></h2><button class="q" data-help="每行一条，格式为“名称 = 指令内容”。在任意已授权会话中发送名称，等同于发送完整指令。"></button></div>
         <textarea id="shortcuts" rows="3" spellcheck="false" placeholder="日报 = 总结今天的工作，分三点，每点一句话"></textarea>
       </section>
     </div>
@@ -392,54 +482,83 @@
     <div class="panel" data-panel="notice" role="tabpanel">
       <div class="cols">
         <section>
-          <div class="head"><h2>发哪些</h2><button class="q" data-help="你自己发消息问它，任何时候都会回，不受这里影响。灰着的关不掉：不发就没法往下做、看不到答案，或者是你自己定的。"></button></div>
-          <div class="set quiet"><label><input type="checkbox" class="sw" id="quietOn">免打扰</label><span class="unit" id="quietTime"><input type="time" id="quietFrom" aria-label="从几点">到<input type="time" id="quietTo" aria-label="到几点"></span></div>
+          <div class="head"><h2>通知类型</h2><button class="q" data-help="仅控制应用主动发送的通知，不影响你提问时的回答。灰色选项为必要通知，无法关闭。"></button></div>
+          <div class="set quiet"><label><input type="checkbox" class="sw" id="quietOn">免打扰时段</label><span class="unit" id="quietTime"><input type="time" id="quietFrom" aria-label="开始时间">至<input type="time" id="quietTo" aria-label="结束时间"></span></div>
           <table class="kinds" id="kinds"></table>
-          <p>免打扰时没发的会攒着，时间一到合成一条发给你。你 10 分钟内刚说过话就当你醒着。</p>
+          <p>免打扰期间的通知会在结束后合并发送。最近 10 分钟内有过对话时，不启用免打扰。</p>
         </section>
         <section>
-          <div class="head"><h2>电脑上的程序发给谁</h2><button class="q" data-help="你自己的脚本、备份、下载这类程序，也能把提醒发到微信。用到才需要管这里。能收的是文件传输助手和当了大号好友的小号，可以选好几个。"></button></div>
-          <details class="more"><summary>怎么让程序发到微信</summary><p>程序做完事时，往一个文件夹里放一个 txt，里面的字就会发出去。不会写的话，把下面这段发给帮你写程序的 AI：</p><p class="copy" id="notifyHow"></p><div class="btns"><button id="copyHow">复制</button></div></details>
-          <div id="programs"></div>
-          <form class="line" id="addProgram"><input type="text" id="programNew" maxlength="30" placeholder="程序的名字，例如 备份" aria-label="程序的名字" spellcheck="false"><button>加一个</button></form>
+          <div class="head"><h2>消息监控</h2><button class="q" data-help="本组功能由程序直接处理，不经过 AI，不消耗额度。提醒只发送到文件传输助手，对方不知情。"></button></div>
+          <div class="field"><label for="alerts">关键词提醒<button type="button" class="q" data-help="每行一个关键词，例如你的名字、“开会”。已授权群聊中有人提到时，连同原消息转发给你。大号和小号自己发送的除外。"></button></label><textarea id="alerts" rows="2" spellcheck="false" placeholder="开会&#10;快递"></textarea></div>
+          <div class="set"><label for="recall">防撤回<button type="button" class="q" data-help="将他人撤回的消息转发给你，支持文字、图片、表情、语音和文件，图片和文件偶尔无法获取。仅对应用运行期间收到的消息有效。"></button></label><select id="recall"><option value="off">关闭</option><option value="private">仅私聊</option><option value="all">私聊和群聊</option></select></div>
+          <div class="field"><label for="findMoment">朋友圈提醒<button type="button" class="q" data-help="关注的好友发布新朋友圈时通知你。应用定时查看最新一页，动态较多时可能遗漏。图片只提示数量。"></button></label><div class="chips" id="watched"></div>
+            <input type="text" id="findMoment" list="momentPeople" placeholder="输入好友名称并选择"><datalist id="momentPeople"></datalist></div>
+          <div class="set"><label for="momentEvery">朋友圈检查间隔</label><select id="momentEvery"><option value="15">约 15 分钟</option><option value="30">约 30 分钟</option><option value="60">约 1 小时</option><option value="120">约 2 小时</option></select></div>
         </section>
       </div>
       <section>
-        <div class="head"><h2>定时和早报</h2><button class="q" data-help="在微信里说一声就能定，例如“每天早上 8 点告诉我天气”。到点时电脑要开着。"></button><div class="btns right"><button id="addBrief">每天早上发早报</button></div></div>
+        <div class="head"><h2>消息转发</h2><button class="q" data-help="来源会话中他人发送的消息，自动转发到目标会话，并注明发送者。由程序直接处理，不消耗额度。你自己发送的消息不会转发。"></button></div>
+        <div class="rows" id="relays"></div>
+        <form class="relay" id="addRelay">
+          <input type="text" id="relayFrom" list="relayFroms" placeholder="来源：好友或群聊" aria-label="来源会话" autocomplete="off"><datalist id="relayFroms"></datalist>
+          <input type="text" id="relayTo" list="relayTos" placeholder="目标：文件传输助手、好友或群聊" aria-label="目标会话" autocomplete="off"><datalist id="relayTos"></datalist>
+          <input type="text" id="relayWho" maxlength="30" placeholder="仅此发送者（可选）" aria-label="仅此发送者，填写群昵称或备注" autocomplete="off">
+          <input type="text" id="relayWord" maxlength="30" placeholder="仅含此关键词（可选）" aria-label="仅含此关键词" autocomplete="off">
+          <button>添加</button>
+        </form>
+      </section>
+      <section>
+        <div class="head"><h2>定时任务与早报</h2><button class="q" data-help="也可以在微信中直接说，例如“每天早上 8 点告诉我天气”。执行时电脑需要处于开机状态。"></button><div class="btns right"><button id="addBrief">添加每日早报</button></div></div>
         <div class="rows" id="jobs"></div>
       </section>
       <section>
-        <div class="head"><h2><label for="alerts">关键词提醒</label></h2><button class="q" data-help="一行一个词，例如你的名字、“开会”。选中的群里有人说到，就连原消息一起转到文件传输助手。不经过 AI，不花额度。你的大号和小号自己说的不提醒。"></button></div>
-        <textarea id="alerts" rows="2" spellcheck="false" placeholder="开会&#10;快递"></textarea>
+        <div class="head"><h2>通知记录</h2><button class="q" data-help="保留 30 天，仅存储在本机。发送失败的通知和回答可以重新发送。"></button><div class="seg" id="noticeFilter" role="radiogroup" aria-label="筛选通知"></div></div>
+        <div class="rows" id="notices"></div>
       </section>
       <section>
-        <div class="head"><h2>发过的通知</h2><button class="q" data-help="留 30 天，只存在这台电脑上。没发成的可以重发，平时的回答没发成的也在这里。"></button><div class="seg" id="noticeFilter" role="radiogroup" aria-label="看哪些"></div></div>
-        <div class="rows" id="notices"></div>
+        <details class="more" id="programBox"><summary>外部程序通知（开发者）</summary>
+          <p>将本机脚本、备份、下载等程序的通知转发到微信。接收方可以是文件传输助手和已加大号为好友的小号，支持多选。</p>
+          <div id="programs"></div>
+          <form class="line" id="addProgram"><input type="text" id="programNew" maxlength="30" placeholder="程序名称，例如 备份" aria-label="程序名称" spellcheck="false"><button>添加</button></form>
+          <p>接入方式：程序在指定文件夹中写入一个 txt 文件，其内容会发送到微信。可以将以下说明提供给编写程序的人或 AI：</p><p class="copy" id="notifyHow"></p><div class="btns"><button id="copyHow">复制</button></div>
+        </details>
       </section>
     </div>
 
     <div class="panel" data-panel="more" role="tabpanel">
       <section>
-        <h2>权限</h2>
-        <label class="set"><span>管理员的操作直接执行，不用回复“同意”<i>没当管理员的小号不受影响，还是要同意</i></span><input type="checkbox" class="sw" id="direct"></label>
-        <p class="note" id="directNote">写文件、删文件、运行命令都会马上执行，大号在别的聊天里发的指令也一样。万一 AI 读到的网页、文件或别人的消息里藏着恶意指令，也不会有人再拦一道。</p>
+        <h2>安全</h2>
+        <label class="set"><span>管理员操作免确认<i>开启后无需回复“同意”；非管理员小号仍需审批</i></span><input type="checkbox" class="sw" id="direct"></label>
+        <p class="note" id="directNote">写入文件、删除文件和运行命令都会立即执行，大号跨会话指令同样如此。如果 AI 读取的网页、文件或消息中含有恶意指令，将没有人工确认环节拦截。</p>
       </section>
       <section>
-        <h2>文件夹</h2>
-        <div class="field"><label for="workDir">会话文件夹<button type="button" class="q" data-help="AI 在这个文件夹里工作，里面的文件它不用问你就能读。换文件夹后，小号和群的对话会重新开始，管理员的不受影响。"></button></label><div class="line"><input type="text" id="workDir" spellcheck="false"><button data-pick="workDir">选择</button></div></div>
-        <div class="field"><label for="memDir">记忆文件夹<button type="button" class="q" data-help="以前记下的项目、配置都放在里面的，在这里选。管理员能查，空闲时整理的记忆也写进这里。没有就留空。"></button></label><div class="line"><input type="text" id="memDir" spellcheck="false" placeholder="没有就留空"><button data-pick="memDir">选择</button></div></div>
-        <label class="set"><span>小号和群也能查记忆文件夹<i>要往里写，还是会先问你</i></span><input type="checkbox" class="sw" id="memOn"></label>
+        <h2>文件与目录</h2>
+        <div class="field"><label for="workDir">会话文件夹<button type="button" class="q" data-help="AI 的工作目录，其中的文件无需审批即可读取。更换后，小号和群聊的对话会重新开始，管理员不受影响。"></button></label><div class="line"><input type="text" id="workDir" spellcheck="false"><button data-pick="workDir">选择</button></div></div>
+        <div class="field"><label for="memDir">记忆文件夹<button type="button" class="q" data-help="存放项目和配置笔记的文件夹。管理员可以查询，自动整理的记忆也会写入这里。没有可留空。"></button></label><div class="line"><input type="text" id="memDir" spellcheck="false" placeholder="未设置"><button data-pick="memDir">选择</button></div></div>
+        <label class="set"><span>允许小号和群聊查询记忆文件夹<i>写入仍需审批</i></span><input type="checkbox" class="sw" id="memOn"></label>
       </section>
       <section>
         <h2>群聊记录</h2>
-        <label class="set"><span>保存选中的群的聊天记录<button type="button" class="q" data-help="打开以后，在群里就能问“总结今天的群聊”“今天谁说得最多”。只有打开之后的消息才有。"></button></span><input type="checkbox" class="sw" id="archiveOn"></label>
-        <div class="set"><label for="archiveDays">留几天<i>改短会马上删掉更早的</i></label><select id="archiveDays"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option><option value="0">一直留</option></select></div>
-        <p class="note" id="archiveNote">群里所有人说的话都会存在这台电脑上，问到时相关内容会发给 AI 服务商。想全部清空，删掉这个文件夹：<span id="archiveDir"></span></p>
+        <label class="set"><span>保存已授权群聊的消息<button type="button" class="q" data-help="开启后，可以在群里提问“总结今天的群聊”“今天谁说得最多”。仅包含开启之后的消息。"></button></span><input type="checkbox" class="sw" id="archiveOn"></label>
+        <div class="set"><label for="archiveDays">保留时长<i>缩短后会立即删除更早的记录</i></label><select id="archiveDays"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option><option value="0">永久保留</option></select></div>
+        <p class="note" id="archiveNote">群内所有成员的消息都会存储在本机，提问时相关内容会发送给 AI 服务商。如需清空，请删除此文件夹：<span id="archiveDir"></span></p>
       </section>
       <section>
-        <h2>技能</h2>
-        <label class="set"><span>管理员能用这台电脑上的 Claude 技能<button type="button" class="q" data-help="直接说要做的事，它会自己挑技能，也可以点名。只有 Claude 能用，WorkBuddy 不行。这类任务做得久，也费额度。技能放在用户文件夹的 .claude\skills 里。"></button></span><input type="checkbox" class="sw" id="skillsOn"></label>
-        <details class="more"><summary id="skillCount">已装的技能</summary><div class="cards" id="skillList"></div></details>
+        <h2>历史消息检索</h2>
+        <label class="set"><span>检索电脑微信的历史消息<button type="button" class="q" data-help="开启后，可以在文件传输助手中提问“上个月谁跟我提过报价”“还有谁的消息我没回”“老周这个月发过哪些朋友圈”，也能总结任意群聊。发送“统计 老周”或“导出 老周”，可统计聊天数据、导出聊天记录，不消耗额度。仅文件传输助手可用。需要先在本机安装免费的 ChatVault。"></button></span><input type="checkbox" class="sw" id="vaultOn"></label>
+        <div class="field"><label for="vaultDir">ChatVault 文件夹<button type="button" class="q" data-help="包含 config.json 的文件夹。"></button></label><div class="line"><input type="text" id="vaultDir" spellcheck="false" placeholder="未安装"><button data-pick="vaultDir">选择</button></div></div>
+        <p class="note" id="vaultNote">可检索所有私聊、群聊和朋友圈，提问时相关内容会发送给 AI 服务商。不希望被检索的联系人和群聊，请加入 ChatVault 的屏蔽名单。</p>
+      </section>
+      <section id="paseoBox">
+        <div class="head"><h2>Paseo</h2><button type="button" class="right" id="toDirect">直连与模型设置</button></div>
+        <label class="set"><span>同步独立 Claude 会话<i>独立模式的 Claude 对话可导入 Paseo，默认以好友备注名命名。直连会话本身就在 Paseo 中。</i></span><input type="checkbox" class="sw" id="paseoSync"></label>
+        <div class="set"><label for="paseoPush">任务通知<button type="button" class="q" data-help="连接后订阅 Paseo 完成、出错与审批事件。订阅不可用时使用兼容轮询。微信主动派发的任务仍反馈结果。"></button></label><select id="paseoPush"><option value="all">始终</option><option value="away">仅离开电脑时</option><option value="off">关闭</option></select></div>
+        <p class="dim">在文件传输助手中发送“Paseo”查看任务和进度，发送“新任务 要做什么”创建任务。</p>
+      </section>
+      <section>
+        <h2>Claude 技能</h2>
+        <label class="set"><span>允许管理员使用本机技能<button type="button" class="q" data-help="描述需求时自动选择技能，也可以指定名称。仅 Claude 支持。此类任务耗时较长，额度消耗较高。技能位于用户文件夹的 .claude\skills。"></button></span><input type="checkbox" class="sw" id="skillsOn"></label>
+        <details class="more"><summary id="skillCount">已安装的技能</summary><div class="cards" id="skillList"></div></details>
       </section>
     </div>
   </main>
@@ -448,7 +567,7 @@
   <h2>选择文件夹</h2>
   <p id="here"></p>
   <div class="list" id="dirs"></div>
-  <div class="btns"><button id="cancel">取消</button><button class="main" id="choose">就用这个文件夹</button></div>
+  <div class="btns"><button id="cancel">取消</button><button class="main" id="choose">选择此文件夹</button></div>
 </dialog>
 <dialog id="sure">
   <h2 id="sureTitle"></h2>
@@ -458,25 +577,25 @@
 <dialog id="jobBox">
   <h2 id="jobTitle"></h2>
   <form id="jobForm">
-    <div class="set"><label for="jobHow">什么时候</label><div class="ctl"><select id="jobHow"><option value="day">每天</option><option value="week">每周的这几天</option><option value="once">只一次</option><option value="every">每隔几分钟</option></select><input type="time" id="jobTime" aria-label="几点"><input type="datetime-local" id="jobOnce" aria-label="哪天几点"></div></div>
+    <div class="set"><label for="jobHow">执行时间</label><div class="ctl"><select id="jobHow"><option value="day">每天</option><option value="week">每周</option><option value="once">仅一次</option><option value="every">按间隔重复</option></select><input type="time" id="jobTime" aria-label="几点"><input type="datetime-local" id="jobOnce" aria-label="哪天几点"></div></div>
     <div class="chips" id="jobDays"></div>
     <div class="set" id="jobEveryRow"><span>每隔</span><span class="unit"><input type="number" id="jobEvery" min="1" max="1440" aria-label="每隔几分钟">分钟，最多<input type="number" id="jobTimes" min="1" max="500" aria-label="最多几次">次</span></div>
     <div id="jobPlain"><div class="field"><label for="jobText">内容</label><textarea id="jobText" rows="3" maxlength="1000"></textarea></div>
-      <label class="set" id="jobRemindRow"><span>到点只提醒，不用 AI 去做</span><input type="checkbox" class="sw" id="jobRemind"></label></div>
+      <label class="set" id="jobRemindRow"><span>仅提醒，不执行 AI 任务<i>不消耗额度</i></span><input type="checkbox" class="sw" id="jobRemind"></label></div>
     <div id="jobBrief"><div class="set"><label for="briefCity">城市</label><input type="text" id="briefCity" maxlength="30" placeholder="例如 上海"></div><div class="chips" id="briefParts"></div>
-      <div class="field" id="topicsRow"><label for="briefTopics">动态里想看什么</label><textarea id="briefTopics" rows="3" maxlength="500" placeholder="一行一样，话题、球队、产品、某个人都行。空着就看你最近聊的，挑你可能关心的"></textarea></div></div>
+      <div class="field" id="topicsRow"><label for="briefTopics">资讯关注主题</label><textarea id="briefTopics" rows="3" maxlength="500" placeholder="每行一个主题，例如话题、球队、产品或人物。留空则根据你最近的对话推荐"></textarea></div></div>
     <p class="bad" id="jobError" role="alert"></p>
     <div class="btns"><button type="button" id="jobCancel">取消</button><button class="main">保存</button></div>
   </form>
 </dialog>
 <div id="help" role="tooltip" hidden></div>
-<div id="bar" hidden><span id="status" role="status"></span><div class="btns"><button id="undo">改回原来的</button><button class="main" id="save">换成这个大号</button></div></div>
+<div id="bar" hidden><span id="status" role="status"></span><div class="btns"><button id="undo">撤销更改</button><button class="main" id="save">切换到此大号</button></div></div>
 <script>
 const $ = id => document.getElementById(id);
 const all = q => [...document.querySelectorAll(q)];
 const MAX = 200; // 一次最多显示多少行，多了请用搜索
 const EFFORTS = { '': '默认', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' };
-const CLAUDE_NOTES = { opus: '最聪明', sonnet: '均衡', haiku: '最快', fable: '要另外买额度' };
+const CLAUDE_NOTES = { opus: '能力最强', sonnet: '均衡', haiku: '响应最快', fable: '需额外购买额度' };
 let data, saved, alts = new Map(), groups = new Map(), admins = new Set(), chatAi = new Map(), acc; // chatAi：单独选了模型的聊天
 let defaults = new Map(); // 每个 AI 的默认模型，没有的用它自己的
 let ai = { engine: 'claude', model: '', effort: '' }, models; // models：两个 AI 装没装、有哪些模型，读到之前是空的
@@ -494,12 +613,13 @@ async function call(url, body) {
 
 // ---------- 分类 ----------
 const PAGES = { // 名字、图标
-  home: ['总览', 'M4 13h4l2.5-7 4 12 2.5-5h3'],
-  chats: ['聊天', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c.4-3.6 3-5.5 6.500-5.500s6.100 1.900 6.500 5.500M16 4.500a3.300 3.300 0 0 1 0 6.200M18 14.800c2 .7 3.200 2.500 3.500 5.200'],
-  model: ['模型', 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'],
-  reply: ['回复', 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5'],
-  notice: ['通知', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'],
-  more: ['高级', 'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6zM9 12l2 2 4-4'],
+  home: ['概览', 'M4 13h4l2.5-7 4 12 2.5-5h3'],
+  desk: ['任务台', 'M3 4h18v16H3zM3 9h18M10 9v11M6 6.5h1M14 13h4M14 16h3'],
+  chats: ['会话管理', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c.4-3.6 3-5.5 6.500-5.500s6.100 1.900 6.500 5.500M16 4.500a3.300 3.300 0 0 1 0 6.200M18 14.800c2 .7 3.200 2.500 3.500 5.200'],
+  model: ['AI 模型', 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'],
+  reply: ['触发与回复', 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5'],
+  notice: ['通知管理', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'],
+  more: ['高级设置', 'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6zM9 12l2 2 4-4'],
 };
 const FREE = ['home']; // 没连上微信也能看的
 let page;
@@ -518,6 +638,8 @@ function openTab(id) {
   $('title').textContent = PAGES[id][0];
   loadStats();
   if (id === 'more') loadSkills();
+  if (id === 'desk' && data) readDesk();
+  if (data && ['model','chats'].includes(id)) readDirect();
   if (!same) scrollTo(0, 0);
 }
 $('nav').append(...Object.entries(PAGES).map(([id, [name, d]]) => {
@@ -526,7 +648,7 @@ $('nav').append(...Object.entries(PAGES).map(([id, [name, d]]) => {
   b.append(icon(d), el('span', '', name), el('small'));
   return b;
 }));
-for (const b of all('[data-go]')) b.onclick = () => openTab(b.dataset.go);
+for (const b of all('[data-go]')) b.onclick = () => { openTab(b.dataset.go); if (b.dataset.at && data) $(b.dataset.at).closest('section').scrollIntoView(); };
 for (const q of all('.q')) { // 小问号：指着、点着、按 Tab 到它都会出说明
   q.type = 'button'; q.setAttribute('aria-label', `说明：${q.dataset.help}`);
   const open = () => {
@@ -553,12 +675,13 @@ const wan = n => n < 10000 ? String(n) : `${(n / 10000).toFixed(1)} 万`;
 const dayOf = t => new Date(t).toLocaleDateString('sv');
 const total = list => list.reduce((a, u) => ({ n: a.n + u.n, in: a.in + u.in, out: a.out + u.out }), { n: 0, in: 0, out: 0 });
 async function loadStats() {
-  try { stats = await call('/api/stats'); } catch (e) { $('online').className = 'dot off'; $('online').textContent = '应用没在运行'; return; }
+  try { stats = await call('/api/stats'); } catch (e) { $('online').className = 'dot off'; $('online').textContent = '应用未运行'; return; }
   if (Object.values(failed).some(f => f.offline)) { failed = {}; later(); } // 刚才连不上没存成的，再存一次
   $('version').textContent = `v${stats.version}`;
-  $('online').className = `dot${stats.online ? '' : ' off'}`; $('online').textContent = stats.online ? '已连接微信' : '没连上微信';
+  $('online').className = `dot${stats.online ? '' : ' off'}`; $('online').textContent = stats.online ? '微信已连接' : '微信未连接';
   $('busy').textContent = `${stats.running} / ${stats.queued}`;
-  if (page === 'home') { drawDash(); drawRuns(); }
+  if (page === 'home') { drawGuide(); drawDash(); drawRuns(); }
+  if (stats.online && !data && !loading) load(); // 刚登录好微信，不用手动刷新
   if (page === 'chats') drawSub();
   if (['chats', 'notice'].includes(page)) loadMore();
 }
@@ -570,14 +693,14 @@ function drawDash() {
   const days = stats.days.slice(-period), chats = days.flatMap(d => d.chats), sum = total(chats), today = total(stats.days.at(-1).chats);
   const runs = stats.runs.filter(r => dayOf(r.t) >= days[0].day), failed = runs.filter(r => r.end === 'fail').length, stopped = runs.filter(r => r.end === 'stop').length;
   const full = stats.runs.length === 2000 && dayOf(stats.runs[0].t) > days[0].day;
-  $('todayText').textContent = `今天回答了 ${today.n} 次`;
+  $('todayText').textContent = `今日回答 ${today.n} 次`;
   const tile = (name, value, sub) => { const s = el('div', 'tile'); s.append(el('span', '', name), el('strong', '', value), el('span', '', sub)); return s; };
   const names = [...new Set(chats.map(c => c.name))];
   $('tiles').replaceChildren(
-    tile('回答次数', String(sum.n), sum.n ? `平均每次 ${wan(Math.round((sum.in + sum.out) / sum.n))} token` : '还没有回答过'),
-    tile('用掉的 token', wan(sum.in + sum.out), `读 ${wan(sum.in)}，写 ${wan(sum.out)}`),
-    tile('在用的聊天', String(names.length), `一共选了 ${data ? alts.size + groups.size : '—'} 个小号和群`),
-    tile('没成功', String(failed), `${stopped ? `另外停止了 ${stopped} 次` : '没有中途停止的'}${full ? '，只算最近 2000 次' : ''}`),
+    tile('回答次数', String(sum.n), sum.n ? `平均每次 ${wan(Math.round((sum.in + sum.out) / sum.n))} token` : '暂无回答'),
+    tile('token 用量', wan(sum.in + sum.out), `输入 ${wan(sum.in)}，输出 ${wan(sum.out)}`),
+    tile('活跃会话', String(names.length), `已授权 ${data ? alts.size + groups.size : '—'} 个小号和群聊`),
+    tile('失败次数', String(failed), `${stopped ? `另有 ${stopped} 次手动停止` : '无手动停止'}${full ? '，仅统计最近 2000 次' : ''}`),
   );
   // 图至少画 7 天，只看今天时一根柱子没有意义
   const shown = stats.days.slice(-Math.max(period, 7)).map(d => ({ day: d.day, ...total(d.chats) }));
@@ -586,7 +709,7 @@ function drawDash() {
   $('ticks').replaceChildren(...[top, step, 0].map(n => el('span', '', String(n))));
   const short = day => day.slice(5).replace('-', '/');
   $('plot').replaceChildren(...shown.map(d => {
-    const c = el('div', 'col'), text = `${short(d.day)}\n回答 ${d.n} 次\n读 ${wan(d.in)}，写 ${wan(d.out)}`;
+    const c = el('div', 'col'), text = `${short(d.day)}\n回答 ${d.n} 次\n输入 ${wan(d.in)}，输出 ${wan(d.out)}`;
     c.tabIndex = 0; c.setAttribute('role', 'img'); c.setAttribute('aria-label', text);
     if (d.n) { const i = el('i'); i.style.height = `${d.n / top * 100}%`; c.append(i); }
     c.onmouseenter = c.onfocus = () => {
@@ -598,10 +721,10 @@ function drawDash() {
     return c;
   }));
   $('days').replaceChildren(...shown.map((d, i) => el('span', '', shown.length <= 7 || (shown.length - 1 - i) % 5 === 0 ? short(d.day) : '')));
-  table('dayTable', ['日期', '回答', '读', '写'], [...shown].reverse().map(d => [d.day, d.n, wan(d.in), wan(d.out)]));
+  table('dayTable', ['日期', '回答', '输入', '输出'], [...shown].reverse().map(d => [d.day, d.n, wan(d.in), wan(d.out)]));
   const ranked = names.map(name => ({ name, ...total(chats.filter(c => c.name === name)) })).sort((a, b) => b.n - a.n).slice(0, 10);
   $('rank').replaceChildren(...ranked.map(c => { const r = el('div'), i = el('i'); i.style.width = `${c.n / ranked[0].n * 100}%`; r.append(el('span', '', c.name), el('em', '', `${c.n} 次，${wan(c.in + c.out)} token`), i); return r; }));
-  if (!ranked.length) $('rank').append(el('div', 'empty', '这段时间还没用过。'));
+  if (!ranked.length) $('rank').append(el('div', 'empty', '该时段暂无数据。'));
 }
 // “Claude · 默认模型（Opus 5.6） · 默认强度”分两行，省得挤成四五行
 function aiLines(text) {
@@ -611,37 +734,54 @@ function aiLines(text) {
 function drawRuns() {
   const list = stats.runs.filter(r => !onlyFailed || r.end === 'fail').reverse();
   const long = ms => ms < 60000 ? `${Math.max(1, Math.floor(ms / 1000))} 秒` : `${Math.floor(ms / 60000)} 分 ${Math.floor(ms % 60000 / 1000)} 秒`;
-  table('runTable', ['时间', '在哪', '用的 AI', '用时', 'token', '结果', ''], list.slice(0, shownRuns).map(r => [
-    [new Date(r.t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'nw'], [r.chat, 'where'], [aiLines(r.ai), 'two'], [long(r.ms), 'nw'], [r.in + r.out ? wan(r.in + r.out) : '—', 'nw'],
-    [{ ok: '完成', stop: '停止了', fail: `没成功：${r.error}` }[r.end], r.end], '']));
+  table('runTable', ['时间', '会话', 'AI 模型', '耗时', 'token', '结果', ''], list.slice(0, shownRuns).map(r => [
+    [new Date(r.t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'nw'], [r.chat, 'where'], [aiLines(r.ai) + (r.via === 'local' ? '\n独立会话' : ''), 'two'], [long(r.ms), 'nw'], [r.in + r.out ? wan(r.in + r.out) : '—', 'nw'],
+    [{ ok: '完成', stop: '已停止', fail: `失败：${r.error}` }[r.end], r.end], '']));
   const rows = [...$('runTable').rows].slice(1);
   const wide = (cls, ...inside) => { const r = el('tr'), c = el('td', cls); c.colSpan = 7; c.append(...inside); r.append(c); return r; };
   list.slice(0, shownRuns).forEach((r, i) => {
     if (!r.id) return; // 2.0.1 及以前的没记步骤
-    const open = openRun === r.id, b = el('button', '', open ? '收起' : '看步骤');
+    const open = openRun === r.id, b = el('button', '', open ? '收起' : '查看步骤');
     b.setAttribute('aria-expanded', open);
     b.onclick = async () => {
       openRun = open ? '' : r.id;
-      if (openRun) { try { runSteps = await call(`/api/log?id=${r.id}`); } catch (e) { runSteps = [{ t: r.t, say: `没读到：${e.message}` }]; } }
+      if (openRun) { try { runSteps = await call(`/api/log?id=${r.id}`); } catch (e) { runSteps = [{ t: r.t, say: `读取失败：${e.message}` }]; } }
       drawRuns();
     };
     rows[i].lastChild.append(b);
     if (!open) return;
     const box = el('div', 'steps');
     box.append(...runSteps.map(s => { const d = el('div'); d.append(el('time', '', new Date(s.t).toLocaleTimeString('zh-CN', { hour12: false })), el('span', '', s.say)); if (s.raw) d.append(el('pre', '', s.raw)); return d; }));
-    if (!runSteps.length) box.append('没有记录，可能已经过期删掉了。');
-    if (r.slow) box.prepend(el('b', '', `时间花在：${r.slow}`));
+    if (!runSteps.length) box.append('暂无记录，可能已过期清除。');
+    if (r.slow) box.prepend(el('b', '', `耗时分布：${r.slow}`));
     rows[i].after(wide('', box));
   });
-  if (!list.length) $('runTable').append(wide('empty', onlyFailed ? '没有出错的。' : '还没有记录。'));
+  if (!list.length) $('runTable').append(wide('empty', onlyFailed ? '没有失败记录。' : '暂无记录。'));
   $('moreRuns').hidden = list.length <= shownRuns;
 }
 segment('period', 'period', [[1, '今天'], [7, '7 天'], [30, '30 天']], period, v => { period = v; if (stats) drawDash(); });
 
-// 第一次用的三步
-$('hello').onclick = async () => { try { await call('/api/hello', {}); $('guideHello').textContent = '发过去了。在手机上打开“文件传输助手”，直接回它一句话。'; } catch (e) { show(e.message, true); } };
-$('guided').onclick = async () => { try { await call('/api/guided', {}); $('guide').hidden = data.guided = true; } catch (e) { show(e.message, true); } };
-segment('runFilter', 'runFilter', [[false, '全部'], [true, '没成功的']], onlyFailed, v => { onlyFailed = v; if (stats) drawRuns(); });
+// 快速开始：每一步都看实际情况打勾，没连上微信也能看
+let guideOpen = false, helloSent = false; // guideOpen 收起以后又点开的
+function drawGuide() {
+  if (!stats) return;
+  $('guide').hidden = stats.guided && !guideOpen;
+  const last = stats.runs.at(-1), found = directReady() || models && (isApi(ai.engine) ? models.claude.installed : models[ai.engine]?.installed), count = alts.size + groups.size;
+  const steps = {
+    stepWechat: [stats.online && data, stats.online && data ? '已连接，在手机的“文件传输助手”中发送消息即可使用。' : '请在扶摇中登录微信大号，登录后会自动继续。'],
+    stepAi: [found, directReady() ? $('directActive').textContent : !models ? '正在检测本机已安装的 AI 服务……' : found ? `独立会话：${engineName(ai.engine)} · ${modelText(ai.engine, ai.model)}。` : '当前服务未就绪。请到“AI 模型”查看安装与连接帮助。', models && !found],
+    stepTest: [stats.runs.some(r => r.end === 'ok'), stats.runs.some(r => r.end === 'ok') ? '已成功回答过消息，运行正常。' : last?.end === 'fail' ? `回答失败：${last.error}` : helloSent ? '已发送。请在手机上打开“文件传输助手”，回复任意内容。' : '助手会在文件传输助手中发送一条消息，请在手机上回复它。', last?.end === 'fail'],
+    stepUsers: [count, count ? `已授权 ${count} 个小号和群聊。` : '文件传输助手默认可用。如需在自己的小号或群聊中使用，请添加授权。'],
+  };
+  for (const [id, [ok, text, bad]] of Object.entries(steps)) { $(id).className = ok ? 'done' : bad ? 'fail' : ''; $(id).querySelector('p').textContent = text; }
+  const done = ['stepWechat', 'stepAi', 'stepTest'].filter(id => steps[id][0]).length;
+  $('guideCount').textContent = done === 3 ? '必需步骤已全部完成' : `必需步骤已完成 ${done} / 3`;
+  $('hello').disabled = !steps.stepWechat[0];
+}
+$('hello').onclick = async () => { try { await call('/api/hello', {}); helloSent = true; drawGuide(); } catch (e) { show(e.message, true); } };
+$('guided').onclick = async () => { try { await call('/api/guided', {}); stats.guided = true; guideOpen = false; drawGuide(); } catch (e) { show(e.message, true); } };
+$('openGuide').onclick = () => { guideOpen = true; openTab('home'); drawGuide(); scrollTo(0, 0); };
+segment('runFilter', 'runFilter', [[false, '全部'], [true, '失败']], onlyFailed, v => { onlyFailed = v; if (stats) drawRuns(); });
 $('moreRuns').onclick = () => { shownRuns += 50; drawRuns(); };
 setInterval(() => { if (!document.hidden) loadStats(); }, 10000);
 
@@ -649,9 +789,9 @@ setInterval(() => { if (!document.hidden) loadStats(); }, 10000);
 async function loadSkills() {
   let list;
   try { list = await call('/api/skills'); } catch (e) { return show(e.message, true); }
-  $('skillCount').textContent = `已装的技能（${list.length}）`;
+  $('skillCount').textContent = `已安装的技能（${list.length}）`;
   $('skillList').replaceChildren(...list.map(s => { const c = el('div', 'skill'), p = el('p', '', s.about); p.title = s.about; c.append(el('b', '', s.name), p); return c; }));
-  if (!list.length) $('skillList').append(el('div', 'empty', '还没装技能。'));
+  if (!list.length) $('skillList').append(el('div', 'empty', '暂未安装技能。'));
 }
 
 // ---------- AI 模型 ----------
@@ -661,16 +801,74 @@ function modelText(engine, model) {
   const real = model || defaults.get(engine) || '', name = niceModel((engine === 'claude' && models?.claude.names?.[real]) || real);
   return model ? name : `默认模型${name ? `（${name}）` : ''}`;
 }
-const engineName = e => ({ claude: 'Claude', workbuddy: 'WorkBuddy' })[e] || models?.[e]?.name || e;
+const engineName = e => ({ claude: 'Claude', workbuddy: 'WorkBuddy' })[e] || data?.apis.find(a => a.id === e)?.name || models?.[e]?.name || e;
 let apiOpen = false; // 点了“自定义模型”，还没加好或没选定是哪一家
 const isApi = e => !['claude', 'workbuddy'].includes(e);
+let connection, directPick = null, directRead = 0;
+const routeId = (p, m) => JSON.stringify([p, m]);
+const pickedPaseo = () => connection?.providers.find(p => p.id === (directPick?.provider || (ai.engine === 'workbuddy' ? 'codebuddy-code' : 'claude')));
+function directReady() {
+  const p = pickedPaseo();
+  return !!($('directOn').checked && connection?.connected && p && (!directPick || p.models.some(m => m.id === directPick.model)));
+}
+function drawDirect() {
+  const enabled = $('directOn').checked, connected = connection?.connected;
+  const p = pickedPaseo(), model = p?.models.find(m => m.id === directPick?.model);
+  const rows = [['', '跟随助手 · 使用下方模型或自定义 API']];
+  for (const v of connection?.providers || []) for (const m of v.models) rows.push([routeId(v.id, m.id), v.name + ' · ' + m.name]);
+  const id = directPick ? routeId(directPick.provider, directPick.model) : '';
+  if (id && !rows.some(([k]) => k === id)) rows.push([id, `已保存：${directPick.provider} / ${directPick.model}（暂未检测到）`]);
+  options('directRoute', rows, id);
+  $('directRouteRow').hidden = !enabled;
+  $('directRoute').disabled = !data || !connected && !directPick;
+  $('directThinkRow').hidden = !enabled || !model?.thinking.length;
+  options('directThink', [['','模型默认'], ...(model?.thinking || []).map(t => [t.id,t.name])], directPick?.thinking || '');
+  $('directBadge').className = connected ? 'good' : '';
+  $('directBadge').textContent = !connection ? '正在检测' : connected ? `已连接 · ${rows.length - 1 - (directPick && !model ? 1 : 0)} 个模型` : connection.installed ? '未连接' : '未安装';
+  const fallback = `${engineName(ai.engine)} · ${modelText(ai.engine, ai.model)}`;
+  $('directActive').textContent = directReady() ? `Paseo · ${directPick ? p.name + ' / ' + model.name : fallback}` :
+    enabled && connected ? '所选直连服务未就绪' : `独立会话 · ${fallback}`;
+  $('paseoRouteNote').textContent = !enabled ? '直连已关闭。连接和通知可以在高级设置中单独管理。' : !connected ? connection?.note || '正在连接本机服务…' :
+    !directReady() ? '请选择已就绪的服务商；使用自定义 API 时请先启用 Claude Code。' :
+    `断线备用：${fallback}。两条会话分别保存，发送后断线不自动重发。${!directPick && isApi(ai.engine) ? '自定义 API 需要助手保持运行。' : ''}`;
+  $('directHelp').hidden = !connection || connection.installed;
+  if (enabled && connected && connection.smart) {
+    $('directActive').textContent='智能路由已开启 · 自动按内容选择模型';
+    $('paseoRouteNote').textContent='当前以任务台的路由规则为准。需要固定全局模型时，请先到任务台关闭智能路由。';
+  }
+  $('using').textContent = `${enabled && directPick ? '独立备用' : '助手模型'}：${fallback}${apiOpen && !isApi(ai.engine) ? '。添加服务商后生效' : ''}`;
+  if (enabled && connection && !directReady()) $('directGuide').open = true;
+}
+async function readDirect(force = false) {
+  const turn = ++directRead;
+  $('directRefresh').disabled = true;
+  try {
+    const info = await call('/api/paseo' + (force ? '?refresh=1' : ''));
+    if (turn !== directRead) return;
+    connection = info;
+    if (data) data.talks = info.talks;
+    drawDirect(); drawGuide();
+  } catch (e) {
+    if (turn === directRead) { connection = null; $('directBadge').textContent = '检测失败'; $('paseoRouteNote').textContent = e.message; }
+  } finally { if (turn === directRead) $('directRefresh').disabled = false; }
+}
+$('directRefresh').onclick = () => readDirect(true);
+$('directOn').onchange = () => { drawDirect(); changed(); if ($('directOn').checked) readDirect(true); };
+$('directRoute').onchange = () => {
+  const [provider, model] = JSON.parse($('directRoute').value || '[]');
+  directPick = provider ? { provider, model, thinking: '' } : null;
+  drawDirect(); changed();
+};
+$('directThink').onchange = () => { if (directPick) { directPick = { ...directPick, thinking: $('directThink').value }; changed(); } };
+$('toDirect').onclick = () => openTab('model');
+setInterval(() => { if (data && !document.hidden && page === 'model' && !$('directRefresh').disabled && !['directRoute','directThink'].includes(document.activeElement.id)) readDirect(); }, 30000);
 function drawAi() {
   const list = models?.[ai.engine]?.models || [], api = isApi(ai.engine), box = api || apiOpen;
-  $('using').textContent = `现在用的：${engineName(ai.engine)} · ${modelText(ai.engine, ai.model)}${apiOpen && !api ? '。下面加好一家以后才会换过去' : ''}`;
-  $('guideAi').textContent = models && !models.claude.installed && !models.workbuddy.installed && !api ? '这台电脑上没找到 Claude Code 和 WorkBuddy。先装好一个并登录，或者接自己的模型 API。' : `现在用的是 ${engineName(ai.engine)} · ${modelText(ai.engine, ai.model)}${models?.[ai.engine]?.installed === false ? '，但这台电脑上没装' : ''}。`;
+  drawDirect();
+  drawGuide();
   const custom = ai.engine === 'claude' && models && ai.model && !list.includes(ai.model);
   const options = [...(api ? [] : [['', modelText(ai.engine, '')]]), ...list.map(m => [m, modelText(ai.engine, m) + (ai.engine === 'claude' && CLAUDE_NOTES[m] ? `（${CLAUDE_NOTES[m]}）` : '')])];
-  if (ai.engine === 'claude') options.push(['*', '填完整的模型名……']);
+  if (ai.engine === 'claude') options.push(['*', '手动输入模型名……']);
   if (ai.model && !custom && !list.includes(ai.model)) options.push([ai.model, ai.model]);
   $('model').replaceChildren(...options.map(([value, text]) => { const o = el('option', '', text); o.value = value; return o; }));
   $('model').value = custom ? '*' : ai.model;
@@ -680,7 +878,7 @@ function drawAi() {
   $('apiBox').hidden = !box; $('modelBox').hidden = box && !api;
   for (const r of all('[name=effort]')) r.checked = r.value === ai.effort;
   $('effortBox').hidden = box && !api; $('effortNote').hidden = !api;
-  $('modelNote').textContent = `换的时候会先试一下，不能用就不换。${ai.engine === 'workbuddy' ? '清单是 WorkBuddy 给的，有的要付费会员。' : ''}`;
+  $('modelNote').textContent = `切换时会先测试可用性，不可用则保持不变。${ai.engine === 'workbuddy' ? '列表由 WorkBuddy 提供，部分模型需要付费会员。' : ''}`;
   $('noClaude').hidden = !models || models.claude.installed;
   $('noWorkbuddy').hidden = !models || models.workbuddy.installed;
   document.querySelector('[name=engine][value=workbuddy]').disabled = !models?.workbuddy.installed && ai.engine !== 'workbuddy';
@@ -690,7 +888,7 @@ function drawDefaults() {
   $('defaults').replaceChildren(...Object.keys(models || {}).filter(e => models[e].installed).map(e => {
     const r = el('div', 'row'), who = el('div', 'who'), s = el('select'), own = models[e].names?.[''], now = isApi(e) ? apiDefault(e) : defaults.get(e) || '';
     s.setAttribute('aria-label', `${engineName(e)} 的默认模型`);
-    const options = [...(isApi(e) ? [] : [['', `它自己的默认${own ? `（${niceModel(own)}）` : ''}`]]), ...models[e].models.map(m => [m, modelText(e, m)])];
+    const options = [...(isApi(e) ? [] : [['', `服务商默认${own ? `（${niceModel(own)}）` : ''}`]]), ...models[e].models.map(m => [m, modelText(e, m)])];
     if (!options.some(([v]) => v === now)) options.push([now, modelText(e, now)]);
     s.append(...options.map(([v, text]) => { const o = el('option', '', text); o.value = v; return o; })); s.value = now;
     s.onchange = () => { defaults.set(e, s.value); drawAi(); fillChat(); changed(); };
@@ -722,7 +920,7 @@ $('modelName').oninput = () => { ai.model = $('modelName').value.trim(); typed('
 
 // 自定义模型：密钥只在保存时发给本机的应用，读不回来
 const FORMATS = { auto: '自动选择', openai: 'OpenAI', responses: 'OpenAI Responses', anthropic: 'Claude（Anthropic）', gemini: 'Gemini' };
-const FORMAT_NOTES = { auto: '不知道是哪种就选它。保存时用第一个勾的模型挨个试，哪种能用就用哪种。', openai: '最常见，地址多半以 /v1 结尾，大多数中转站都是这种。', responses: 'OpenAI 的新接口，地址后面是 /responses。', anthropic: 'Claude Code 直接用的格式，不用转换，联网搜索看对方支不支持。', gemini: 'Google 自己的接口。' };
+const FORMAT_NOTES = { auto: '不确定时选择此项。保存时用首个选中的模型逐一测试，自动选用可用的格式。', openai: '最常见的格式，地址通常以 /v1 结尾，大多数中转站使用此格式。', responses: 'OpenAI 的新版接口，对应 /responses。', anthropic: 'Claude Code 原生格式，无需转换；联网搜索取决于服务商是否支持。', gemini: 'Google 官方接口。' };
 const PRESETS = { // 每一家支持的格式和地址，自动选择时先用第一个的地址
   DeepSeek: { anthropic: 'https://api.deepseek.com/anthropic', openai: 'https://api.deepseek.com' },
   Kimi: { anthropic: 'https://api.moonshot.cn/anthropic', openai: 'https://api.moonshot.cn/v1' },
@@ -740,7 +938,7 @@ function openApi(api) {
   picked = [...api?.models || []]; found = [];
   $('apiForm').hidden = false; $('addApi').hidden = true;
   $('apiPresetBox').hidden = !!api;
-  $('apiKey').value = $('apiFind').value = ''; $('apiKey').placeholder = api ? '不换就留空' : '';
+  $('apiKey').value = $('apiFind').value = ''; $('apiKey').placeholder = api ? '留空表示不修改' : '';
   $('apiFoundNote').textContent = '';
   if (!api) segment('apiPreset', 'apiPreset', Object.keys(PRESETS).map(n => [n, n]), 'DeepSeek', pickPreset);
   if (!api) return pickPreset('DeepSeek');
@@ -763,12 +961,12 @@ function pickFormat(value, urls) {
 }
 async function readApi(asked) { // 地址和密钥都有了，就去读有哪些模型
   const url = $('apiUrl').value.trim(), key = $('apiKey').value.trim(), turn = ++reading;
-  if (!url || (!key && !editing)) { if (asked) $('apiFoundNote').textContent = '先填好接口地址和密钥。'; return; }
-  $('apiFoundNote').textContent = '正在读模型列表……';
+  if (!url || (!key && !editing)) { if (asked) $('apiFoundNote').textContent = '请先填写接口地址和密钥。'; return; }
+  $('apiFoundNote').textContent = '正在读取模型列表……';
   try {
     const list = await call('/api/api-models', { id: editing, format, url, key });
     if (turn !== reading) return; // 又改过了，等新的那次
-    found = list; $('apiFoundNote').textContent = `读到 ${list.length} 个。勾一个就行，多勾几个方便以后换，先用第一个勾的。`;
+    found = list; $('apiFoundNote').textContent = `共 ${list.length} 个模型。至少选择一个，默认使用首个选中的模型。`;
   } catch (e) { if (turn !== reading) return; found = []; $('apiFoundNote').textContent = `${e.message}。`; }
   drawFound();
 }
@@ -780,7 +978,7 @@ function drawFound() {
   $('apiFound').replaceChildren(...list.slice(0, 300).map(m => {
     const l = el('label', 'row'), i = el('input'), who = el('div', 'who'); i.type = 'checkbox'; i.checked = picked.includes(m);
     i.onchange = () => { picked = i.checked ? [...picked, m] : picked.filter(x => x !== m); };
-    who.append(el('div', '', all.includes(m) ? m : `用“${m}”`)); l.append(i, who);
+    who.append(el('div', '', all.includes(m) ? m : `使用“${m}”`)); l.append(i, who);
     return l;
   }));
 }
@@ -793,19 +991,19 @@ for (const id of ['apiUrl', 'apiKey']) {
 function closeApi() { reading++; $('apiForm').hidden = true; $('addApi').hidden = false; $('apiKey').value = ''; }
 function drawApis() {
   $('apis').replaceChildren(...data.apis.map(a => {
-    const r = el('div', 'row'), pick = el('label', 'who'), i = el('input'), edit = el('button', '', '改'), x = el('button', '', '删除'); edit.type = x.type = 'button';
-    i.type = 'radio'; i.name = 'apiPick'; i.checked = ai.engine === a.id; i.setAttribute('aria-label', `用 ${a.name}`); i.onchange = () => useAi(a.id);
+    const r = el('div', 'row'), pick = el('label', 'who'), i = el('input'), edit = el('button', '', '编辑'), x = el('button', '', '删除'); edit.type = x.type = 'button';
+    i.type = 'radio'; i.name = 'apiPick'; i.checked = ai.engine === a.id; i.setAttribute('aria-label', `使用 ${a.name}`); i.onchange = () => useAi(a.id);
     pick.append(el('div', '', a.name), el('div', 'sub', `${FORMATS[a.format]} 格式${a.auto ? '（自动选的）' : ''} · ${a.models.join('、')} · ${a.url}`)); pick.onclick = () => i.click();
-    edit.setAttribute('aria-label', `改 ${a.name}`); x.setAttribute('aria-label', `删除 ${a.name}`);
+    edit.setAttribute('aria-label', `编辑 ${a.name}`); x.setAttribute('aria-label', `删除 ${a.name}`);
     edit.onclick = () => openApi(a);
     x.onclick = async () => {
-      if (!await sure(`删掉“${a.name}”？`, '密钥和它的对话记录会一起去掉，正在用它的聊天改回用 Claude。', '删掉')) return;
-      try { await call('/api/api', { remove: a.id }); closeApi(); apiOpen = false; await reloadAll(); show(`“${a.name}”删掉了。`); } catch (e) { show(`没删掉：${e.message}`, true); }
+      if (!await sure(`删除“${a.name}”？`, '密钥和相关对话记录会一并删除，正在使用它的会话将改用 Claude。', '删掉')) return;
+      try { await call('/api/api', { remove: a.id }); closeApi(); apiOpen = false; await reloadAll(); show(`“${a.name}”已删除。`); } catch (e) { show(`删除失败：${e.message}`, true); }
     };
     r.append(i, pick, edit, x);
     return r;
   }));
-  $('addApi').textContent = data.apis.length ? '再加一家' : '加一家';
+  $('addApi').textContent = data.apis.length ? '继续添加' : '添加服务商';
 }
 $('addApi').onclick = () => openApi();
 $('apiCancel').onclick = () => { closeApi(); if (!data.apis.length) { apiOpen = false; drawAi(); } };
@@ -813,18 +1011,18 @@ $('apiForm').onsubmit = async e => {
   e.preventDefault();
   if (!picked.length && $('apiFind').value.trim()) picked = [$('apiFind').value.trim()]; // 打了名字没勾，也算
   $('apiSave').disabled = true;
-  show('正在试能不能用，几秒到一分钟……', false, true);
+  show('正在测试连接，可能需要几秒到一分钟……', false, true);
   try {
     const fresh = !editing, { id } = await call('/api/api', { id: editing, name: $('apiName').value, format, url: $('apiUrl').value, key: $('apiKey').value, models: picked });
     closeApi(); await reloadAll();
     if (fresh) useAi(id, picked[0]); // 新加的马上用上
     const { format: used, auto } = data.apis.find(a => a.id === id);
-    show(`“${engineName(id)}”能用${auto ? `，自动选了 ${FORMATS[used]} 格式` : ''}，${fresh ? '已保存，现在就由它来回答。' : '已保存。'}`);
+    show(`“${engineName(id)}”测试通过${auto ? `，自动选了 ${FORMATS[used]} 格式` : ''}，${fresh ? '已保存并启用。' : '已保存。'}`);
   } catch (e) { show(e.message, true); }
   $('apiSave').disabled = false;
 };
 async function readModels() {
-  try { models = await call('/api/models'); } catch (e) { return show(`没读到模型清单：${e.message}`, true); }
+  try { models = await call('/api/models'); } catch (e) { return show(`模型列表读取失败：${e.message}`, true); }
   if (data) { drawAi(); drawDefaults(); fillChat(); }
 }
 async function reloadAll() { await flush(); await readModels(); await load(); }
@@ -842,7 +1040,7 @@ function drawList() {
   const pics = new Map([...data.friends, ...data.groups].map(c => [c.wxid, c.img]));
   $('chatList').replaceChildren(...allChats().map(key => {
     const b = el('button'), admin = key === 'filehelper' || admins.has(key), own = chatAi.get(key);
-    const kind = admin ? '管理员' : alts.has(key) ? '小号' : groups.has(key) ? '群' : key.endsWith('|me') ? '大号' : '现在没选';
+    const kind = admin ? '管理员' : alts.has(key) ? '小号' : groups.has(key) ? '群' : key.endsWith('|me') ? '大号' : '未授权';
     b.setAttribute('role', 'option'); b.setAttribute('aria-selected', key === current); b.dataset.key = key;
     b.append(...face({ name: named(key), img: pics.get(key), sub: own ? `${kind} · ${modelText(own.engine, own.model)}` : kind }));
     b.onclick = () => { current = key; fillChat(); drawList(); $('chatList').querySelector('[aria-selected=true]').focus(); };
@@ -851,19 +1049,19 @@ function drawList() {
 }
 function drawSub() {
   const u = stats?.days.at(-1).chats.filter(c => c.name === named(current) || c.name.startsWith(`${named(current)}（`)) || [];
-  $('chatSub').textContent = data && u.length ? `今天回答了 ${total(u).n} 次` : '';
+  $('chatSub').textContent = data && u.length ? `今日回答 ${total(u).n} 次` : '';
 }
 function fillChat() {
   const key = current, own = chatAi.get(key), id = own ? `${own.engine}|${own.model}` : '', c = chatEdits[key] || savedChat(key);
   $('chatName').textContent = named(key);
   drawSub();
-  $('openTalk').hidden = !data.talks.some(t => t.wxid === key);
+  $('openTalk').hidden = !aiChats().includes(key);
   $('dropChat').hidden = !alts.has(key) && !groups.has(key);
   $('adminRow').hidden = !alts.has(key);
   $('chatAdmin').checked = admins.has(key); $('chatAdmin').disabled = !data.friends.some(f => f.wxid === key); // 不是好友的没法私聊大号，当不了
   $('limitAltRow').hidden = !alts.has(key) || admins.has(key); $('limitGroupRow').hidden = !groups.has(key);
   $('chatAiRow').hidden = !aiChats().includes(key);
-  const list = [['', '跟平时一样'], ...Object.keys(models || {}).filter(e => models[e].installed).flatMap(e => [...(isApi(e) ? [] : ['']), ...models[e].models].map(m => [`${e}|${m}`, `${engineName(e)} · ${modelText(e, m)}`]))];
+  const list = [['', '跟随全局设置'], ...Object.keys(models || {}).filter(e => models[e].installed).flatMap(e => [...(isApi(e) ? [] : ['']), ...models[e].models].map(m => [`${e}|${m}`, `${engineName(e)} · ${modelText(e, m)}`]))];
   if (!list.some(([v]) => v === id)) list.push([id, `${engineName(own.engine)} · ${modelText(own.engine, own.model)}`]);
   options('chatModel', list, id);
   options('chatEffort', Object.entries(EFFORTS).map(([v, t]) => [v, `强度：${t}`]), own?.effort || '');
@@ -881,7 +1079,7 @@ $('chatAdmin').onchange = async () => {
   if (!$('chatAdmin').checked) admins.delete(key);
   else {
     $('chatAdmin').checked = false; // 点了确定才算
-    if (!await sure(`让“${named(key)}”当管理员？`, '它能读整台电脑、用你的大号收发消息、改这里的设置。请只给你自己的号。', '让它当管理员')) return;
+    if (!await sure(`将“${named(key)}”设为管理员？`, '管理员可以读取整台电脑的文件、使用你的大号收发消息、修改设置。请仅授予你自己的账号。', '设为管理员')) return;
     admins.add(key);
   }
   fillChat(); changed();
@@ -891,13 +1089,19 @@ $('dropChat').onclick = () => {
   if (g) { groups.delete(current); groupToggled(g, false); } else { alts.delete(current); drawFriends(); }
   drawGroups(); changed();
 };
-$('openTalk').onclick = async () => { try { await call('/api/open', { key: current }); show(`已在 Claude 桌面版打开“${named(current)}”。`); } catch (e) { show(e.message, true); } };
+$('openTalk').onclick = async () => {
+  const key = current;
+  $('openTalk').disabled = true;
+  try { await call('/api/open', { key }); show(`已在 Paseo 打开“${named(key)}”。`); }
+  catch (e) { show(e.message, true); readDirect(true); }
+  finally { $('openTalk').disabled = false; }
+};
 $('persona').oninput = $('notes').oninput = () => {
   const c = { persona: $('persona').value.trim(), notes: $('notes').value.split('\n').map(s => s.trim()).filter(Boolean) };
   if (JSON.stringify(c) === JSON.stringify(savedChat(current))) delete chatEdits[current]; else chatEdits[current] = c;
   typed('chats');
 };
-const openAdder = on => { $('adder').hidden = !on; $('add').textContent = on ? '收起' : '加小号或群'; $('add').setAttribute('aria-expanded', on); };
+const openAdder = on => { $('adder').hidden = !on; $('add').textContent = on ? '收起' : '添加授权'; $('add').setAttribute('aria-expanded', on); };
 $('add').onclick = () => { openAdder($('adder').hidden); if (!$('adder').hidden) $('adder').scrollIntoView({ block: 'nearest' }); };
 
 // ---------- 小号和群 ----------
@@ -921,8 +1125,8 @@ function drawGroups() {
   const hit = data.groups.filter(c => c.name.toLowerCase().includes(q));
   hit.sort((a, b) => groups.has(b.wxid) - groups.has(a.wxid)); // 已选的排前面
   box.replaceChildren(...hit.slice(0, MAX).map(c => person(c, groups.has(c.wxid), on => { on ? groups.set(c.wxid, c) : groups.delete(c.wxid); groupToggled(c, on); changed(); })));
-  if (!hit.length) box.append(el('div', 'empty', q ? '没有找到，换个词试试。' : '列表是空的，等微信加载完再点“刷新”。'));
-  if (hit.length > MAX) box.append(el('div', 'empty', `还有 ${hit.length - MAX} 个没显示，请用搜索。`));
+  if (!hit.length) box.append(el('div', 'empty', q ? '未找到匹配结果。' : '列表为空，请等待微信加载完成后点击“刷新”。'));
+  if (hit.length > MAX) box.append(el('div', 'empty', `另有 ${hit.length - MAX} 个未显示，请使用搜索。`));
 }
 
 // 选小号的列表：每个勾上的群一栏，最后一栏是全部好友
@@ -930,7 +1134,7 @@ const opened = new Set(['friends']); // 展开着的栏
 function sections() {
   const friends = new Map(data.friends.map(f => [f.wxid, f]));
   const list = [...groups.values()].map(g => ({
-    id: g.wxid, name: g.name, empty: !members.has(g.wxid) ? '正在读群成员……' : members.get(g.wxid) ? '' : '没读到群成员，过一会儿点“刷新”再试。',
+    id: g.wxid, name: g.name, empty: !members.has(g.wxid) ? '正在读取群成员……' : members.get(g.wxid) ? '' : '群成员读取失败，请稍后点击“刷新”重试。',
     people: (members.get(g.wxid) || []).map(m => friends.has(m.wxid) ? { ...friends.get(m.wxid), name: m.name, sub: friends.get(m.wxid).name === m.name ? '好友' : `好友 · ${friends.get(m.wxid).name}` } : { ...m, sub: '不是好友' }),
   }));
   list.push({ id: 'friends', name: '全部好友', people: data.friends });
@@ -955,15 +1159,15 @@ function drawFriends() {
         countChosen();
         changed();
       })));
-      if (!hit.length) d.append(el('div', 'empty', s.empty || '这里还没有人。'));
-      if (hit.length > MAX) d.append(el('div', 'empty', `还有 ${hit.length - MAX} 个没显示，请用搜索。`));
+      if (!hit.length) d.append(el('div', 'empty', s.empty || '暂无成员。'));
+      if (hit.length > MAX) d.append(el('div', 'empty', `另有 ${hit.length - MAX} 个未显示，请使用搜索。`));
     };
     d.open = !!q || opened.has(s.id);
     if (d.open) fillRows();
     d.ontoggle = () => { if (d.open) fillRows(); if (!q) opened[d.open ? 'add' : 'delete'](s.id); };
     return [d];
   }));
-  if (!box.children.length) box.append(el('div', 'empty', '没有找到，换个词试试。'));
+  if (!box.children.length) box.append(el('div', 'empty', '未找到匹配结果。'));
   countChosen();
   box.scrollTop = top;
 }
@@ -977,7 +1181,7 @@ async function loadMembers(g) {
   const from = data;
   let list = null;
   try { list = await call(`/api/members?acc=${encodeURIComponent(acc)}&group=${encodeURIComponent(g.wxid)}`); }
-  catch (e) { if (from === data) show(`没读到“${g.name}”的群成员：${e.message}`, true); }
+  catch (e) { if (from === data) show(`“${g.name}”的群成员读取失败：${e.message}`, true); }
   if (from !== data) return; // 读的时候刷新过或换了大号
   members.set(g.wxid, list);
   drawFriends();
@@ -1003,42 +1207,82 @@ const box = (on, label, onpick, cls = '') => { const i = el('input', cls); i.typ
 const chip = (text, on, onpick) => { const l = el('label', 'chip'); l.append(box(on, '', onpick), text); return l; };
 function drawKinds() {
   const rows = Object.entries(data.noticeKinds).map(([k, name]) => {
-    const r = el('tr'), a = el('td'), b = el('td'), on = box(!mute.has(k), `发${name}`, v => { mute[v ? 'delete' : 'add'](k); late.disabled = !v; changed(); }, 'sw'), late = box(pass.has(k), `免打扰时也发${name}`, v => { pass[v ? 'add' : 'delete'](k); changed(); }, 'sw');
+    const r = el('tr'), a = el('td'), b = el('td'), on = box(!mute.has(k), `发送${name}`, v => { mute[v ? 'delete' : 'add'](k); late.disabled = !v; changed(); }, 'sw'), late = box(pass.has(k), `免打扰时段仍发送${name}`, v => { pass[v ? 'add' : 'delete'](k); changed(); }, 'sw');
     on.disabled = data.neverMute.includes(k); late.disabled = mute.has(k);
     a.append(on); b.append(late); r.append(el('td', '', name), a, b);
     return r;
   });
-  const head = el('tr'); head.append(el('th'), el('th', '', '发'), el('th', '', '免打扰时也发'));
+  const head = el('tr'); head.append(el('th'), el('th', '', '发送'), el('th', '', '免打扰时仍发送'));
   $('kinds').replaceChildren(head, ...rows);
 }
 function drawPrograms() {
   const who = ['filehelper', ...[...alts.keys()].filter(id => data.friends.some(f => f.wxid === id))];
   $('programs').replaceChildren(...programs.map(p => {
     const d = el('div', 'program'), top = el('div', 'head'), late = el('label', 'pass'), chips = el('div', 'chips');
-    const rest = p.name === REST, name = el('b', '', rest ? '没单独设过的程序' : p.label || p.name);
-    late.append(box(p.pass, '', v => { p.pass = v; changed(); }), '免打扰时也发');
-    top.append(name, ...(rest ? [] : [button('改名', () => {
+    const rest = p.name === REST, name = el('b', '', rest ? '其他程序（默认设置）' : p.label || p.name);
+    late.append(box(p.pass, '', v => { p.pass = v; changed(); }), '免打扰时段仍发送');
+    top.append(name, ...(rest ? [] : [button('重命名', () => {
       const input = Object.assign(el('input'), { type: 'text', maxLength: 30, value: p.label || p.name });
       input.onblur = () => { p.label = input.value.trim() === p.name ? '' : input.value.trim(); drawPrograms(); changed(); };
       input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
       name.replaceWith(input); input.focus(); input.select();
-    }), button('删掉', () => { programs = programs.filter(x => x !== p); drawPrograms(); changed(); })]), late);
+    }), button('删除', () => { programs = programs.filter(x => x !== p); drawPrograms(); changed(); })]), late);
     chips.append(...who.map(id => chip(named(id), p.to.includes(id), v => { p.to = v ? [...p.to, id] : p.to.filter(x => x !== id); none.hidden = p.to.length > 0; changed(); })));
-    const none = el('p', '', '谁都没选，只记在下面，不发。'); none.hidden = p.to.length > 0;
-    d.append(top, el('div', 'sub', rest ? '新程序第一次发来时照这里发，之后会单独列出来。' : `文件名写成 ${p.name}.txt，后面加日期、数字也认`), chips, none);
+    const none = el('p', '', '未选择接收方，仅记录，不发送。'); none.hidden = p.to.length > 0;
+    d.append(top, el('div', 'sub', rest ? '新程序首次发送通知时使用此设置，之后会单独列出。' : `文件名：${p.name}.txt，可附加日期或数字`), chips, none);
     return d;
   }));
 }
 $('addProgram').onsubmit = e => {
   e.preventDefault();
   const name = $('programNew').value.trim().replace(/[\s_.-]*\d[\d\s_.:-]*$/, ''); // 结尾的数字应用不认，见 bot.js 的 programName
-  if (!name || programs.some(p => p.name === name)) { show(name ? `“${name}”已经在上面了。` : '名字不能是空的，也不能只有数字。', true); return; }
+  if (!name || programs.some(p => p.name === name)) { show(name ? `“${name}”已存在。` : '名称不能为空，也不能只包含数字。', true); return; }
   programs.splice(-1, 0, { name, to: ['filehelper'], pass: false });
   $('programNew').value = '';
   drawPrograms(); changed();
 };
-$('copyHow').onclick = async () => { try { await navigator.clipboard.writeText($('notifyHow').textContent); show('复制了。'); } catch { show('没复制成，点一下那段文字再按 Ctrl+C。', true); } };
+$('copyHow').onclick = async () => { try { await navigator.clipboard.writeText($('notifyHow').textContent); show('已复制。'); } catch { show('复制失败，请选中文字后按 Ctrl+C。', true); } };
 const shortTime = t => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+let watched = new Map(); // 朋友圈提醒盯着谁：wxid → 名字
+const friendLabel = f => f.sub ? `${f.name}（${f.sub}）` : f.name;
+function drawWatched() {
+  $('watched').replaceChildren(...[...watched].map(([id, name]) => chip(name, true, () => { watched.delete(id); drawWatched(); changed(); })));
+  $('momentPeople').replaceChildren(...data.friends.filter(f => !watched.has(f.wxid)).map(f => Object.assign(el('option'), { value: friendLabel(f) })));
+}
+$('findMoment').oninput = () => {
+  const f = data.friends.find(f => friendLabel(f) === $('findMoment').value && !watched.has(f.wxid));
+  if (f) { watched.set(f.wxid, f.name); $('findMoment').value = ''; drawWatched(); changed(); }
+};
+let relays = [], relayLabels = new Map(); // 消息转发：[{ from, to, who, word }]，from 和 to 是 wxid
+const relayChats = () => [...data.friends, ...data.groups], relayTargets = () => [{ wxid: 'filehelper', name: '文件传输助手' }, ...relayChats()];
+function drawRelays() {
+  const targets = relayTargets(), counts = new Map();
+  for (const c of targets) counts.set(friendLabel(c), (counts.get(friendLabel(c)) || 0) + 1);
+  relayLabels = new Map(targets.map(c => [c.wxid, counts.get(friendLabel(c)) > 1 ? `${friendLabel(c)} · ${c.wxid}` : friendLabel(c)]));
+  const nameOf = id => relayLabels.get(id) || '已不在通讯录';
+  $('relays').replaceChildren(...relays.map((r, i) => {
+    const row = el('div', 'row'), text = el('span', '', `${nameOf(r.from)} → ${nameOf(r.to)}`), more = [r.who && `仅 ${r.who}`, r.word && `含“${r.word}”`].filter(Boolean).join('，'), del = el('button', '', '删除');
+    text.style.cssText = 'flex:1;min-width:0;overflow-wrap:anywhere';
+    if (more) text.append(' ', el('span', 'dim', more));
+    del.type = 'button'; del.onclick = () => { relays.splice(i, 1); drawRelays(); changed(); };
+    row.append(text, del);
+    return row;
+  }));
+  const fill = (id, list) => $(id).replaceChildren(...list.map(c => Object.assign(el('option'), { value: nameOf(c.wxid) })));
+  fill('relayFroms', relayChats()); fill('relayTos', targets);
+}
+$('addRelay').onsubmit = e => {
+  e.preventDefault();
+  const find = (id, list) => list.find(c => relayLabels.get(c.wxid) === $(id).value.trim())?.wxid, from = find('relayFrom', relayChats()), to = find('relayTo', relayTargets());
+  if (relays.length >= 30) { show('最多添加 30 条转发规则。', true); return; }
+  if (!from || !to) { show(`请从列表中选择${from ? '目标' : '来源'}会话。`, true); return; }
+  if (from === to) { show('来源和目标不能是同一个会话。', true); return; }
+  const one = { from, to, who: $('relayWho').value.trim(), word: $('relayWord').value.trim() };
+  if (relays.some(r => JSON.stringify(r) === JSON.stringify(one))) { show('已有相同的规则。', true); return; }
+  relays.push(one);
+  for (const id of ['relayFrom', 'relayTo', 'relayWho', 'relayWord']) $(id).value = '';
+  drawRelays(); changed();
+};
 function item(t, sub, text, ...buttons) { // 一行：时间、小字说明、内容（点一下展开）、按钮
   const r = el('div', 'item'), mid = el('div'), said = el('div', 'said', text), side = el('div', 'btns');
   said.onclick = () => said.classList.toggle('open');
@@ -1060,24 +1304,24 @@ async function loadMore() { // 定时、发过的通知、自己记下的
   if (!data || now === moreText) return; // 没变就不重画，展开着的不会合上
   moreText = now; more = got;
   const fresh = got.programs.filter(p => !data.programs.some(o => o.name === p.name));
-  $('notifyHow').textContent = `做完后，在 ${got.notifyDir} 里放一个 UTF-8 编码的 txt，文件名写“程序名-时间.txt”，内容就是要发到我微信的话，最多 3000 字。`;
+  $('notifyHow').textContent = `任务完成后，在 ${got.notifyDir} 中写入一个 UTF-8 编码的 txt 文件，文件名格式为“程序名-时间.txt”，内容为要发送到微信的通知，最多 3000 字。`;
   if (fresh.length) { data.programs.splice(-1, 0, ...fresh); programs.splice(-1, 0, ...structuredClone(fresh)); saved.programs = pack({ programs: data.programs }).programs; drawPrograms(); }
   drawJobs(); drawNotices(); drawLearned();
 }
 function drawNotices() {
   const list = more.notices.filter(n => !onlyLost || ['failed', 'held'].includes(n.state));
-  const how = { sending: () => '正在发', sent: () => '发了', held: () => '免打扰，先攒着', off: () => '没选谁收，没发', failed: n => `没发成：${n.error}` };
+  const how = { sending: () => '发送中', sent: () => '已发送', held: () => '免打扰，待发送', off: () => '未设置接收方', failed: n => `发送失败：${n.error}` };
   $('notices').replaceChildren(...list.map(n => {
-    const r = item(n.t, `${n.from || n.kind}${n.chat ? ` → ${n.chat}` : ''} · ${how[n.state](n)}`, n.text, ...(n.state === 'failed' ? [['重发', act('/api/resend', { id: n.id }, '重新发了。')]] : n.state === 'held' ? [['现在发', act('/api/resend', { id: n.id }, '发了。')]] : []));
+    const r = item(n.t, `${n.from || n.kind}${n.chat ? ` → ${n.chat}` : ''} · ${how[n.state](n)}`, n.text, ...(n.state === 'failed' ? [['重新发送', act('/api/resend', { id: n.id }, '已重新发送。')]] : n.state === 'held' ? [['立即发送', act('/api/resend', { id: n.id }, '已发送。')]] : []));
     if (n.state === 'failed') r.querySelector('.sub').classList.add('bad');
     return r;
   }));
-  if (!list.length) $('notices').append(el('div', 'empty', onlyLost ? '没有没发成的。' : '还没有发过。'));
+  if (!list.length) $('notices').append(el('div', 'empty', onlyLost ? '没有未发送的通知。' : '暂无通知。'));
 }
-segment('noticeFilter', 'noticeFilter', [[false, '全部'], [true, '没发成和攒着的']], onlyLost, v => { onlyLost = v; if (more) drawNotices(); });
+segment('noticeFilter', 'noticeFilter', [[false, '全部'], [true, '未发送']], onlyLost, v => { onlyLost = v; if (more) drawNotices(); });
 function drawLearned() {
-  $('learnedTitle').textContent = more.learned.length ? `自己记下的（${more.learned.length}）` : '自己记下的，还没有';
-  $('learned').replaceChildren(...more.learned.map(l => item(l.t, `${l.chat}${l.files ? ` · 写进${l.files.map(f => `《${f}》`).join('')}` : ''}${l.old ? ` · 原来是：${l.old}` : ''}${l.problem ? ` · ${l.problem}` : ''}${l.undone ? ' · 已撤掉' : ''}`, l.text, ...(l.undone ? [] : [['撤掉', async b => { await flush(); await act('/api/undo', { id: l.id }, '撤掉了。')(b); load(); }]]))));
+  $('learnedTitle').textContent = more.learned.length ? `自动记录（${more.learned.length}）` : '自己记下的，还没有';
+  $('learned').replaceChildren(...more.learned.map(l => item(l.t, `${l.chat}${l.files ? ` · 写入${l.files.map(f => `《${f}》`).join('')}` : ''}${l.old ? ` · 原内容：${l.old}` : ''}${l.problem ? ` · ${l.problem}` : ''}${l.undone ? ' · 已撤销' : ''}`, l.text, ...(l.undone ? [] : [['撤销', async b => { await flush(); await act('/api/undo', { id: l.id }, '已撤销。')(b); load(); }]]))));
 }
 
 // 定时
@@ -1085,18 +1329,18 @@ const WEEK = ['一', '二', '三', '四', '五', '六', '日'];
 function drawJobs() {
   $('addBrief').hidden = more.jobs.some(j => j.brief);
   $('jobs').replaceChildren(...more.jobs.map(j => {
-    const parts = j.brief && Object.entries(more.briefParts).filter(([k]) => j.brief[k]).map(([k, name]) => k === 'feed' && j.brief.topics ? `动态（${j.brief.topics.replace(/\s*\n\s*/g, '、')}）` : k === 'weather' ? `天气（${j.brief.city || '还没填城市'}）` : name);
-    const sub = `${j.when} · ${j.chat}${j.paused ? ' · 暂停中' : ` · 下次 ${shortTime(j.next)}`}${j.every ? ` · 做了 ${j.done} 次，最多 ${j.times} 次` : ''}`;
-    return item(0, sub, j.brief ? `早报：${parts.join('、') || '什么都没选'}` : `${j.toName ? `给${j.toName}发：` : j.remind ? '提醒：' : ''}${j.text}`,
-      ['改', () => openJob(j)], [j.paused ? '接着做' : '暂停', act('/api/job', { id: j.id, action: j.paused ? 'resume' : 'pause' })],
-      ['删除', async b => { if (await sure('删掉这个定时？', j.brief ? '早报就不发了，以后可以再加。' : j.text, '删掉')) act('/api/job', { id: j.id, action: 'remove' })(b); }]);
+    const parts = j.brief && Object.entries(more.briefParts).filter(([k]) => j.brief[k]).map(([k, name]) => k === 'feed' && j.brief.topics ? `资讯（${j.brief.topics.replace(/\s*\n\s*/g, '、')}）` : k === 'weather' ? `天气（${j.brief.city || '还没填城市'}）` : name);
+    const sub = `${j.when} · ${j.chat}${j.paused ? ' · 已暂停' : ` · 下次 ${shortTime(j.next)}`}${j.every ? ` · 已执行 ${j.done} 次，上限 ${j.times} 次` : ''}`;
+    return item(0, sub, j.brief ? `早报：${parts.join('、') || '未选择内容'}` : `${j.toName ? `发送给${j.toName}：` : j.remind ? '提醒：' : ''}${j.text}`,
+      ['编辑', () => openJob(j)], [j.paused ? '恢复' : '暂停', act('/api/job', { id: j.id, action: j.paused ? 'resume' : 'pause' })],
+      ['删除', async b => { if (await sure('删除该定时任务？', j.brief ? '删除后不再发送早报，可以重新添加。' : j.text, '删掉')) act('/api/job', { id: j.id, action: 'remove' })(b); }]);
   }));
-  if (!more.jobs.length) $('jobs').append(el('div', 'empty', '还没有定时。在微信里说“每天早上 8 点提醒我喝水”就能定。'));
+  if (!more.jobs.length) $('jobs').append(el('div', 'empty', '暂无定时任务。可以在微信里说“每天早上 8 点提醒我喝水”来创建。'));
 }
 let job, jobDays, briefOn; // 正在改哪个
 function openJob(j) {
   job = j; jobDays = new Set(j.days?.length ? j.days : []); briefOn = { ...j.brief };
-  $('jobTitle').textContent = j.brief ? '早报' : '改定时';
+  $('jobTitle').textContent = j.brief ? '早报' : '编辑定时任务';
   for (const o of $('jobHow').options) o.hidden = o.disabled = !!j.brief && ['once', 'every'].includes(o.value);
   $('jobHow').value = j.every ? 'every' : !j.time ? 'once' : j.days.length ? 'week' : 'day';
   $('jobTime').value = j.time || '08:00'; $('jobOnce').value = new Date(j.next).toLocaleString('sv').slice(0, 16).replace(' ', 'T');
@@ -1119,7 +1363,7 @@ $('jobCancel').onclick = () => $('jobBox').close();
 $('jobForm').onsubmit = async e => {
   e.preventDefault();
   const how = $('jobHow').value;
-  if (how === 'week' && !jobDays.size) { $('jobError').textContent = '选一下是周几。'; return; }
+  if (how === 'week' && !jobDays.size) { $('jobError').textContent = '请选择星期。'; return; }
   const when = how === 'every' ? { every: Number($('jobEvery').value), times: Number($('jobTimes').value) } : how === 'once' ? { once: $('jobOnce').value } : { time: $('jobTime').value, days: how === 'week' ? [...jobDays] : [] };
   try { await call('/api/job', { id: job.id, action: 'edit', ...when, ...(job.brief ? { brief: { ...briefOn, city: $('briefCity').value, topics: $('briefTopics').value } } : { text: $('jobText').value, remind: $('jobRemind').checked }) }); } catch (err) { $('jobError').textContent = err.message; return; }
   $('jobBox').close(); loadMore();
@@ -1132,12 +1376,12 @@ $('addBrief').onclick = async () => {
 const payload = () => ({
   acc, alts: [...alts.keys()], groups: [...groups.keys()], admins: [...admins], adminDirect: $('direct').checked, ai,
   trigger: { prefix: $('prefix').value, at: $('at').checked, priv: $('cuePriv').checked }, wrap: { prefix: $('wrapPrefix').value, suffix: $('wrapSuffix').value },
-  groupReply: { quote: $('replyQuote').value, at: $('replyAt').checked }, archive: { on: $('archiveOn').checked, days: Number($('archiveDays').value) },
+  groupReply: { quote: $('replyQuote').value, at: $('replyAt').checked }, archive: { on: $('archiveOn').checked, days: Number($('archiveDays').value) }, vault: { on: $('vaultOn').checked, dir: $('vaultDir').value },
   shortcuts: $('shortcuts').value.split('\n').filter(l => l.trim()).map(l => { const [, name, text] = l.match(/^([^=＝]*)[=＝](.*)$/) || [, l, '']; return { name: name.trim(), text: text.trim() }; }),
   chats: chatEdits, follow: Number($('follow').value), idleReport: Number($('idleReport').value), compact: Number($('compact').value), anywhere: { private: $('anyPrivate').checked, groups: $('anyGroups').checked, prefix: $('anyPrefix').value.trim() },
   chatAi: aiChats().filter(k => chatAi.has(k)).sort().map(wxid => ({ wxid, ...chatAi.get(wxid) })), defaults: [...defaults].sort().map(([engine, model]) => ({ engine, model })), autoSwitch: $('autoSwitch').checked,
   limits: { alt: Number($('limitAlt').value), group: Number($('limitGroup').value) },
-  alerts: $('alerts').value.split('\n').map(s => s.trim()).filter(Boolean), skills: $('skillsOn').checked,
+  alerts: $('alerts').value.split('\n').map(s => s.trim()).filter(Boolean), recall: $('recall').value, relays, paseo: { sync: $('paseoSync').checked, push: $('paseoPush').value, direct: $('directOn').checked, pick: directPick }, moments: { who: [...watched.keys()].sort(), every: Number($('momentEvery').value) }, skills: $('skillsOn').checked,
   progressAfter: Number($('progressAfter').value), idle: Number($('idle').value), longTip: Number($('longTip').value), stickers: $('stickers').checked, autoNote: { on: $('autoNote').checked, push: $('autoPush').checked },
   mute: [...mute].sort(), quiet: { on: $('quietOn').checked, from: $('quietFrom').value, to: $('quietTo').value, pass: [...pass].sort() }, programs,
   workDir: $('workDir').value.trim(), memory: { on: $('memOn').checked, dir: $('memDir').value.trim() },
@@ -1161,12 +1405,13 @@ async function saveAll() {
     if (!next) return;
     const keys = TOGETHER.includes(next) ? TOGETHER : [next];
     $('pill').textContent = '正在保存……';
-    if (['ai', 'chatAi', 'defaults'].includes(next)) show('正在试新选的模型能不能用，几秒到一分钟……', false, true);
+    if (['ai', 'chatAi', 'defaults'].includes(next)) show('正在测试新模型，可能需要几秒到一分钟……', false, true);
     try {
       await call('/api/save', { acc: p.acc, auto: true, ...Object.fromEntries(keys.map(k => [k, p[k]])) });
       if (from !== data) return; // 存的时候刷新过
       for (const k of keys) { saved[k] = now[k]; delete failed[k]; }
       if (next === 'ai') data.ai = { ...p.ai };
+      if (next === 'paseo') data.paseo = structuredClone(p.paseo);
       if (next === 'chats') {
         for (const [key, c] of Object.entries(p.chats)) {
           data.personas[key] = c.persona; data.notes[key] = c.notes;
@@ -1193,35 +1438,36 @@ function showState() { // 右上角的小标签，和没存上时下面那一条
   const now = pack(payload()), left = unsaved(now), bad = left.filter(k => failed[k]?.value === now[k]);
   $('pill').hidden = false;
   $('pill').className = !data.current || left.length ? 'pill dirty' : 'pill dot';
-  $('pill').textContent = !data.current ? '看的是另一个大号' : bad.length ? '有改动没存上' : left.length ? typing.size ? '点别处就保存' : '正在保存……' : '已自动保存';
-  if (!data.current) { show('现在用的不是这个大号。选好小号和群，再点右边换过去。', false, true); $('save').hidden = false; }
-  else if (bad.length) { show(`没存上：${[...new Set(bad.map(k => failed[k].offline ? '应用没在运行，连上后会自动再存' : failed[k].error))].join('；')}`, true); $('undo').hidden = false; }
+  $('pill').textContent = !data.current ? '正在查看其他大号' : bad.length ? '部分更改未保存' : left.length ? typing.size ? '未保存' : '正在保存……' : '已自动保存';
+  if (!data.current) { show('当前启用的不是这个大号。选择小号和群聊后，点击右侧按钮切换。', false, true); $('save').hidden = false; }
+  else if (bad.length) { show(`保存失败：${[...new Set(bad.map(k => failed[k].offline ? '应用未运行，恢复连接后会自动保存' : failed[k].error))].join('；')}`, true); $('undo').hidden = false; }
   else if (!$('undo').hidden || !$('save').hidden) show(''); // 刚才的问题没有了
 }
 function typed(key) { typing.add(key); changed(); }
 
 function changed() {
+  drawDirect();
   for (const id of admins) if (!alts.has(id)) admins.delete(id);
   drawList();
   $('pushRow').hidden = !$('autoNote').checked || !$('memDir').value.trim();
   $('quietTime').hidden = !$('quietOn').checked; $('kinds').className = `kinds${$('quietOn').checked ? '' : ' off'}`;
   $('directNote').hidden = !$('direct').checked;
   const prefix = $('prefix').value.trim();
-  $('sampleAsk').textContent = prefix ? `${prefix} 今天天气怎么样` : $('at').checked ? '@大号 今天天气怎么样' : '（没有触发方式，它不会回）';
+  $('sampleAsk').textContent = prefix ? `${prefix} 今天天气怎么样` : $('at').checked ? '@大号 今天天气怎么样' : '（未设置触发方式，不会回答）';
   $('anyNote').hidden = $('anyPrefix').disabled = !$('anyPrivate').checked && !$('anyGroups').checked;
-  $('archiveNote').hidden = !$('archiveOn').checked;
+  $('archiveNote').hidden = !$('archiveOn').checked; $('vaultNote').hidden = !$('vaultOn').checked;
   $('sampleQuote').hidden = $('replyQuote').value !== 'always';
   $('sampleQuote').textContent = `引用　小号：${$('sampleAsk').textContent}`;
   const name = niceModel(ai.engine === 'claude' && models?.claude.names?.[ai.model] || ai.model || '默认模型');
   const fill = id => $(id).value.replaceAll('{模型}', () => /^[A-Z][a-z]+ \d/.test(name) ? `Claude ${name}` : name).replaceAll('{强度}', ai.effort || 'medium');
   $('sampleAnswer').textContent = `${$('replyAt').checked ? '@小号 ' : ''}${fill('wrapPrefix')}晴，最高 12 度。${fill('wrapSuffix')}`;
   for (const b of all('[data-token]')) b.disabled = $('wrapSuffix').value.includes(b.dataset.token.slice(-4));
-  const now = { chats: alts.size + groups.size || '', model: engineName(ai.engine), notice: $('quietOn').checked ? '免打扰' : '', more: $('direct').checked ? '直接执行' : '' };
+  const now = { chats: alts.size + groups.size || '', model: engineName(ai.engine), notice: $('quietOn').checked ? '免打扰' : '', more: $('direct').checked ? '免确认' : '' };
   for (const b of all('[data-tab]')) { const s = b.querySelector('small'); s.textContent = now[b.dataset.tab] ?? ''; s.title = s.textContent; s.hidden = !s.textContent; }
   showState();
   if (saved && data.current && unsaved(pack(payload())).some(k => !typing.has(k))) later();
 }
-const TYPED = { prefix: 'trigger', wrapPrefix: 'wrap', wrapSuffix: 'wrap', workDir: 'workDir', memDir: 'memory', shortcuts: 'shortcuts', anyPrefix: 'anywhere', alerts: 'alerts', limitAlt: 'limits', limitGroup: 'limits', modelName: 'ai', persona: 'chats', notes: 'chats', progressAfter: 'progressAfter', idle: 'idle', longTip: 'longTip', quietFrom: 'quiet', quietTo: 'quiet' }; // 输入框属于哪一项
+const TYPED = { prefix: 'trigger', wrapPrefix: 'wrap', wrapSuffix: 'wrap', workDir: 'workDir', memDir: 'memory', vaultDir: 'vault', shortcuts: 'shortcuts', anyPrefix: 'anywhere', alerts: 'alerts', limitAlt: 'limits', limitGroup: 'limits', modelName: 'ai', persona: 'chats', notes: 'chats', progressAfter: 'progressAfter', idle: 'idle', longTip: 'longTip', quietFrom: 'quiet', quietTo: 'quiet' }; // 输入框属于哪一项
 for (const [id, key] of Object.entries(TYPED)) {
   $(id).oninput ||= () => typed(key);
   $(id).onblur = () => { if (typing.delete(key)) later(0); };
@@ -1231,25 +1477,27 @@ for (const b of all('[data-token]')) b.onclick = () => { // 单独占一行，�
   $('wrapSuffix').value = `${old}${/\{(模型|强度)\}$/.test(old) ? ' · ' : '\n'}${b.dataset.token}`;
   changed();
 };
-for (const id of ['at', 'cuePriv', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'idleReport', 'compact', 'anyPrivate', 'anyGroups', 'skillsOn', 'autoSwitch', 'stickers', 'autoNote', 'autoPush', 'quietOn']) $(id).onchange = changed;
-$('memOn').onchange = async () => {
-  if ($('memOn').checked && !$('memDir').value.trim()) { // 还没选文件夹就先选，选了才算打开
-    $('memOn').checked = false;
+for (const id of ['at', 'cuePriv', 'replyQuote', 'replyAt', 'archiveOn', 'archiveDays', 'follow', 'idleReport', 'compact', 'anyPrivate', 'anyGroups', 'skillsOn', 'autoSwitch', 'stickers', 'autoNote', 'autoPush', 'quietOn', 'recall', 'momentEvery', 'paseoSync', 'paseoPush']) $(id).onchange = changed;
+for (const [on, folder] of [['memOn', 'memDir'], ['vaultOn', 'vaultDir']]) $(on).onchange = async () => {
+  if ($(on).checked && !$(folder).value.trim()) { // 还没选文件夹就先选，选了才算打开
+    $(on).checked = false;
     const dir = await pickDir('');
-    if (dir) { $('memDir').value = dir; $('memOn').checked = true; }
+    if (dir) { $(folder).value = dir; $(on).checked = true; }
   }
   changed();
 };
 $('direct').onchange = async () => {
   if ($('direct').checked) {
     $('direct').checked = false; // 点了确定才算
-    $('direct').checked = await sure('管理员的操作不用再问你？', '写文件、删文件、运行命令都会马上执行，不会再等你回复“同意”。', '直接执行');
+    $('direct').checked = await sure('开启管理员操作免确认？', '写入文件、删除文件和运行命令都会立即执行，不再等待你回复“同意”。', '开启');
   }
   changed();
 };
 addEventListener('pagehide', flush);
 
 function fillForm() { // 按保存着的设置填好整页
+  if (sharing && acc !== data.acc) stopShare();
+  if (acc !== data.acc) { deskData = null; routesDirty = false; $('taskRows').replaceChildren(); }
   acc = data.acc;
   alts = new Map(data.alts.map(a => [a.wxid, a])); groups = new Map(data.selected.map(g => [g.wxid, g])); admins = new Set(data.admins);
   ai = { ...data.ai }; apiOpen = false;
@@ -1262,17 +1510,22 @@ function fillForm() { // 按保存着的设置填好整页
     if (![...s.options].some(o => Number(o.value) === value)) { const o = el('option', '', text); o.value = value; s.append(o); }
     s.value = value;
   };
-  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`); choose('idleReport', data.idleReport, `每 ${data.idleReport} 分钟也报一次`); choose('compact', data.compact, `超过 ${data.compact} 万 token`);
+  choose('archiveDays', data.archive.days, `${data.archive.days} 天`); choose('follow', data.follow, `${data.follow} 分钟内`); choose('idleReport', data.idleReport, `每 ${data.idleReport} 分钟汇报一次`); choose('compact', data.compact, `超过 ${data.compact} 万 token`);
   $('progressAfter').value = data.progressAfter || ''; $('idle').value = data.idle; $('longTip').value = data.longTip || ''; $('stickers').checked = data.stickers;
   $('autoNote').checked = data.autoNote.on; $('autoPush').checked = data.autoNote.push;
   mute = new Set(data.mute); pass = new Set(data.quiet.pass); programs = structuredClone(data.programs);
   $('quietOn').checked = data.quiet.on; $('quietFrom').value = data.quiet.from; $('quietTo').value = data.quiet.to;
-  $('guide').hidden = data.guided;
   $('anyPrivate').checked = data.anywhere.private; $('anyGroups').checked = data.anywhere.groups; $('anyPrefix').value = data.anywhere.prefix;
   defaults = new Map(data.defaults.map(d => [d.engine, d.model])); $('autoSwitch').checked = data.autoSwitch;
   chatAi = new Map(data.chatAi.map(({ wxid, ...own }) => [wxid, own]));
-  $('limitAlt').value = data.limits.alt || ''; $('limitGroup').value = data.limits.group || ''; $('alerts').value = data.alerts.join('\n'); $('skillsOn').checked = data.skills;
+  $('limitAlt').value = data.limits.alt || ''; $('limitGroup').value = data.limits.group || ''; $('alerts').value = data.alerts.join('\n'); $('skillsOn').checked = data.skills; $('recall').value = data.recall;
+  relays = data.relays.map(r => ({ from: r.from.wxid, to: r.to.wxid, who: r.who, word: r.word })); drawRelays();
+  $('paseoSync').checked = data.paseo.sync; $('paseoPush').value = data.paseo.push;
+  $('directOn').checked = data.paseo.direct; directPick = data.paseo.pick;
+  readDirect();
+  watched = new Map(data.moments.who.map(w => [w.wxid, w.name])); choose('momentEvery', data.moments.every, `约 ${data.moments.every} 分钟`); drawWatched();
   $('archiveOn').checked = data.archive.on; $('archiveDir').textContent = data.archiveDir;
+  $('vaultOn').checked = data.vault.on; $('vaultDir').value = data.vault.dir;
   $('workDir').value = data.workDir; $('memOn').checked = data.memory.on; $('memDir').value = data.memory.dir;
   for (const id of members.keys()) if (!groups.has(id)) members.delete(id);
   chatEdits = {}; fillChat(); drawApis(); drawKinds(); drawPrograms();
@@ -1281,13 +1534,15 @@ function fillForm() { // 按保存着的设置填好整页
   return Promise.all([...groups.values()].filter(g => !members.get(g.wxid)).map(loadMembers));
 }
 
+let loading = false;
 async function load(wanted = acc) {
+  loading = true;
   try { data = await call('/api/data' + (wanted ? `?acc=${encodeURIComponent(wanted)}` : '')); }
   catch (e) {
-    $('account').textContent = '没读到';
-    $('wait').replaceChildren(el('p', '', '没有读到微信。请确认大号已经在扶摇里登录，再点右上角的“刷新”。'));
+    $('account').textContent = '未连接';
+    $('wait').replaceChildren(el('p', '', '未读取到微信信息。请确认大号已在扶摇中登录，然后点击右上角的“刷新”。'));
     return show(e.message, true);
-  }
+  } finally { loading = false; }
   $('account').textContent = '';
   if (data.accounts.length > 1) {
     const s = el('select');
@@ -1314,7 +1569,7 @@ $('reload').onclick = async () => { loadStats(); await flush(); load(); };
 $('undo').onclick = () => load();
 $('save').onclick = async () => { // 换成正在看的这个大号
   $('save').disabled = true;
-  try { await call('/api/save', payload()); await load(); show('换好了，马上生效。'); } catch (e) { show(`没换成：${e.message}`, true); $('save').hidden = false; }
+  try { await call('/api/save', payload()); await load(); show('已切换，立即生效。'); } catch (e) { show(`切换失败：${e.message}`, true); $('save').hidden = false; }
   $('save').disabled = false;
 };
 $('findAlt').oninput = () => data && drawFriends();
@@ -1324,9 +1579,9 @@ $('findGroup').oninput = () => data && drawGroups();
 let here;
 async function browse(dir) {
   let d;
-  try { d = await call('/api/dirs?path=' + encodeURIComponent(dir)); } catch (e) { $('here').textContent = `打不开：${e.message}`; return; }
+  try { d = await call('/api/dirs?path=' + encodeURIComponent(dir)); } catch (e) { $('here').textContent = `无法打开：${e.message}`; return; }
   here = d.path;
-  $('here').textContent = here || '选一个盘';
+  $('here').textContent = here || '选择磁盘';
   $('choose').disabled = !here;
   const item = (text, to) => { const b = el('button', '', text); b.onclick = () => browse(to); return b; };
   $('dirs').replaceChildren(...(d.parent !== null ? [item('↑ 上一级', d.parent)] : []), ...d.dirs.map(p => item(p.split('\\').filter(Boolean).at(-1), p)));
@@ -1348,6 +1603,169 @@ for (const b of all('[data-pick]')) b.onclick = async () => {
 $('cancel').onclick = () => $('picker').close('');
 $('choose').onclick = () => $('picker').close(here);
 
+// 任务台：按原始任务 ID 操作；编辑时不重建列表，防止输入和焦点丢失。
+let deskData, routesDirty = false, deskLoading = false;
+const lanes = { chat:'闲聊', code:'编程', deep:'复杂分析' };
+const laneLabel = p => p ? `${p.provider} / ${p.model}${p.thinking?' · '+p.thinking:''}` : '跟随助手';
+const deskPost = body => call('/api/desk', { acc, ...body });
+function drawRoutes() {
+  const box=$('routes'), choices=deskData.providers.flatMap(p=>p.models.map(m=>({p,m})));
+  box.replaceChildren();
+  $('smartOn').checked=deskData.rules.enabled;
+  for(const [k,name] of Object.entries(lanes)){
+    const field=el('div','field'), label=el('label','',name), model=el('select'), thinking=el('select');
+    label.htmlFor=model.id='lane-'+k;
+    thinking.id='thinking-'+k; thinking.setAttribute('aria-label',name+'思考强度');
+    field.append(label,model,thinking);box.append(field);
+    const data=deskData.rules[k], id=typeof data==='object' && data ? routeId(data.provider,data.model) : data || '';
+    const rows=[['','自动 · '+laneLabel(deskData.suggestions[k])],['local','跟随助手（含自定义 API）'],...choices.map(({p,m})=>[routeId(p.id,m.id),p.name+' · '+m.name])];
+    if(!rows.some(r=>r[0]===id)) rows.push([id,'未就绪 · '+laneLabel(data)]);
+    options(model.id,rows,id);
+    const drawThink=val=>{
+      const m=choices.find(({p,m})=>routeId(p.id,m.id)===model.value)?.m;
+      thinking.hidden=!m?.thinking.length;
+      options(thinking.id,[['','模型默认强度'],...(m?.thinking||[]).map(t=>[t.id,t.name])],val || '');
+    };
+    drawThink(data?.thinking);
+    model.onchange=()=>{routesDirty=true;drawThink('');};
+    thinking.onchange=()=>{routesDirty=true;};
+  }
+}
+$('smartOn').onchange=()=>{routesDirty=true;};
+$('saveRoutes').onclick=async()=>{
+  if(!deskData || !data.current) return;
+  const rules={enabled:$('smartOn').checked};
+  for(const k of Object.keys(lanes)){
+    const v=$('lane-'+k).value;
+    if(!v||v==='local')rules[k]=v||null;
+    else{const [provider,model]=JSON.parse(v);rules[k]={provider,model,thinking:$('thinking-'+k).value};}
+  }
+  $('saveRoutes').disabled=true;
+  try{
+    deskData.rules=await deskPost({action:'rules',rules});routesDirty=false;
+    if(connection)connection.smart=rules.enabled;
+    $('routeNote').textContent=rules.enabled?'已保存。专属会话仍用专属模型。':'已关闭智能路由。';
+    drawDirect();
+  }catch(e){$('routeNote').textContent=e.message;}
+  finally{$('saveRoutes').disabled=false;}
+};
+function drawTasks() {
+  if(!deskData) return;
+  const list=deskData.tasks, box=$('taskRows'), q=$('taskSearch').value.trim().toLowerCase();
+  $('eventState').textContent=!deskData.connected?'未连接':deskData.realtime?'实时订阅':'轮询校验';
+  $('eventState').className='jobstate'+(deskData.realtime?' active':'');
+  const counts=[['运行中',list.filter(t=>t.state==='运行中').length],['待审批',list.filter(t=>t.state==='待审批').length],
+    ['助手队列',list.reduce((n,t)=>n+t.queue,0)],['待核对回执',deskData.pending]];
+  $('deskCount').replaceChildren(...counts.map(([k,v])=>{const d=el('div','',k);d.append(el('b','',String(v)));return d;}));
+  box.replaceChildren();
+  for(const t of list.filter(t=>[t.title,t.provider,t.model].join(' ').toLowerCase().includes(q))){
+    const row=el('details'), head=el('summary'), name=el('span','',(t.temp?'临时 · ':'')+t.title);
+    name.append(el('small','',`${t.provider} · ${t.model||'默认'}${t.queue?' · 排队 '+t.queue:''}`));
+    head.append(name,el('b','jobstate '+(t.state==='运行中'?'active':t.state==='空闲'?'':'attention'),t.state),el('small','dim','展开'));
+    const controls=el('div','controls');row.append(head,controls);box.append(row);
+    row.ontoggle=()=>{head.lastChild.textContent=row.open?'收起':'展开';};
+    const actions=el('div','deskbar'), line=el('div','deskbar'), equip=el('div','deskbar');
+    const button=(label,action,get,check)=>{
+      const b=el('button','',label);b.type='button';b.disabled=!data.current;
+      b.onclick=async()=>{
+        if(check && !await sure(label+' · '+t.title,check,label))return;
+        b.disabled=true;
+        try {const r=await deskPost({action,id:t.id,value:get?.()});show(r.message);await readDesk();}
+        catch(e){show(e.message,true);}
+        finally{b.disabled=false;}
+      };
+      return b;
+    };
+    actions.append(t.state==='已暂停'?button('继续','resume'):button('暂停','pause',null,'中断当前轮并暂停助手队列，保留对话。'),
+      button('取消任务','cancel',null,'中断本轮并清空此任务的助手队列，不删除项目。'));
+    const input=el('input');input.type='text';input.placeholder='下一条要求';input.setAttribute('aria-label','排队要求');
+    line.append(input,button('排队','queue',()=>input.value));
+    controls.append(actions,line);
+    const models=t.api?t.apiModels.map(id=>({id,name:id})):deskData.providers.find(p=>p.id===t.provider)?.models || [];
+    if(models.length){
+      const select=el('select');select.setAttribute('aria-label','任务模型');
+      for(const m of models)select.append(new Option(m.name,m.id,false,m.id===t.model));
+      equip.append(select,button('切换模型','model',()=>({provider:t.provider,model:select.value}),t.api?'仅调整这个聊天的 API 模型，保留全局配置。':''));controls.append(equip);
+    }
+  }
+  $('deskNote').textContent=!deskData.connected?'未连接 Paseo。请到“AI 模型”查看连接帮助。':box.children.length?`显示 ${box.children.length} 个任务，按运行状态和最近活动排列。`:'没有匹配的任务。';
+}
+async function readDesk(){
+  if(deskLoading||!data)return;
+  const account=acc;deskLoading=true;$('refreshDesk').disabled=true;
+  try{
+    const d=await call('/api/desk');
+    if(account!==acc)return;
+    deskData=d;drawTasks();if(!routesDirty)drawRoutes();drawDirect();
+    $('saveRoutes').disabled=!data.current;
+  }catch(e){$('deskNote').textContent=e.message;$('eventState').textContent='连接中断';}
+  finally{deskLoading=false;$('refreshDesk').disabled=false;}
+}
+$('refreshDesk').onclick=readDesk;
+$('taskSearch').oninput=drawTasks;
+setInterval(()=>{if(page==='desk'&&!document.hidden&&!$('taskRows').querySelector('details[open]')&&!$('routes').contains(document.activeElement))readDesk();},8000);
+
+// 保持浏览器的系统共享指示器。只取用户手动选择的单个来源，只有收到一次性请求才取图。
+let sharing;
+async function shareCall(body,account=acc) {
+  const r=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acc:account,...body})});
+  const value=await r.json(); if(!r.ok)throw new Error(value.error);
+  return value;
+}
+function stopShare(message='共享已结束。'){
+  const s=sharing; sharing=null;
+  if(s){
+    clearInterval(s.timer);clearTimeout(s.end);
+    for(const track of s.stream.getTracks()) track.stop();
+    shareCall({action:'end',token:s.token},s.acc).catch(()=>{});
+  }
+  $('videoShare').srcObject=null;
+  $('shareAlert').hidden=$('videoShare').hidden=$('shareStop').hidden=true;
+  $('shareBegin').hidden=false;$('captureNote').textContent=message;
+}
+async function checkFrame(s){
+  if(!sharing||sharing!==s||s.sending)return;
+  if(Date.now()>=s.expires || s.acc!==acc || !data.current)return stopShare();
+  const remaining=Math.ceil((s.expires-Date.now())/1000);
+  $('sharingClock').textContent=`正在共享 · ${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`;
+  s.sending=true;
+  try{
+    const {request}=await shareCall({action:'check',token:s.token},s.acc);
+    if(!request||s!==sharing)return;
+    const video=$('videoShare');
+    if(!video.videoWidth || !video.videoHeight || s.stream.getVideoTracks()[0].readyState!=='live')throw new Error('共享来源已关闭');
+    const canvas=el('canvas'),scale=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight));
+    canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+    canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+    const jpg=canvas.toDataURL('image/jpeg',0.86);
+    canvas.width=canvas.height=0;
+    await shareCall({action:'frame',token:s.token,request,jpg},s.acc);
+    if(s===sharing)$('captureNote').textContent='已发给本人的文件传输助手 · '+new Date().toLocaleTimeString('zh-CN');
+  }catch(e){if(s===sharing)stopShare('已停止：'+e.message);}
+  finally{s.sending=false;}
+}
+$('shareBegin').onclick=async()=>{
+  if(!data.current||!stats?.online)return show('请先连接当前微信。',true);
+  if(!navigator.mediaDevices?.getDisplayMedia){
+    $('captureNote').textContent='当前内嵌窗口未提供共享选择器。请在本机 Edge 或 Chrome 打开 '+location.origin+'，进入任务台。';return;
+  }
+  const account=acc;let stream;$('shareBegin').disabled=true;
+  try{
+    stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:2,max:5}},audio:false});
+    const video=$('videoShare'), track=stream.getVideoTracks()[0];
+    video.srcObject=stream;video.hidden=false;await video.play();
+    const surface=track.getSettings().displaySurface;
+    if(account!==acc || !data.current || track.readyState!=='live')throw new Error('来源已关闭或账号已变化');
+    const s=sharing={...await shareCall({action:'begin',surface},account),stream,acc:account};
+    track.onended=()=>{if(s===sharing)stopShare();};
+    $('shareAlert').hidden=$('shareStop').hidden=false;$('shareBegin').hidden=true;
+    $('captureNote').textContent='已共享：'+({monitor:'屏幕',window:'窗口',browser:'标签页'}[surface])+'。等待本人的微信指令。';
+    s.timer=setInterval(()=>checkFrame(s),1400);s.end=setTimeout(()=>{if(s===sharing)stopShare();},15*60000);checkFrame(s);
+  }catch(e){stream?.getTracks().forEach(t=>t.stop());stopShare('共享未开启：'+e.message);}
+  finally{$('shareBegin').disabled=false;}
+};
+$('shareStop').onclick=$('stopVisible').onclick=()=>stopShare();
+window.addEventListener('pagehide',()=>{if(sharing)stopShare();});
 openTab('home');
 load();
 readModels();
